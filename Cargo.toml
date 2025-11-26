@@ -1,0 +1,10 @@
+[package]
+name = "opengl"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.100"
+gl = "0.14.0"
+glfw = "0.60.0"
+wayland-server = "0.31.10"
