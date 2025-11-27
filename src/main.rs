@@ -1,11 +1,10 @@
 mod app;
-use std::ptr::{null, null_mut};
+use std::{path::PathBuf, ptr::null};
 
 use app::{Window, WindowContext};
 use gl::types::*;
 
-const VERTEXT_SHADER_SOURCE: &str = include_str!("./shaders/default.vert");
-const FRAGMENT_SHADER_SOURCE: &str = include_str!("./shaders/default.frag");
+use crate::app::Shader;
 
 macro_rules! log_error_and_exit {
     ( $msg: expr ) => {
@@ -13,7 +12,10 @@ macro_rules! log_error_and_exit {
     };
 }
 
-fn main() {
+const VERTEX_SHADER_PATH: &str = "./shaders/default.vert";
+const FRAGMENT_SHADER_PATH: &str = "./shaders/default.frag";
+
+fn main() -> anyhow::Result<()> {
     let mut app = match Window::new_fullscreen(1366, 768, "OpenGL - My first OpenGL App") {
         Ok(app) => app,
         Err(err) => log_error_and_exit!(err),
@@ -35,42 +37,34 @@ fn main() {
 
     let (_, vao, _) = create_buffers(&buf_data, &indecies);
 
-    let (vertex_shader, fragment_shader) =
-        match compile_shaders(VERTEXT_SHADER_SOURCE, FRAGMENT_SHADER_SOURCE) {
-            Ok(shaders) => shaders,
-            Err(err) => log_error_and_exit!(err),
-        };
-
-    let program = match create_program(vertex_shader, fragment_shader) {
-        Ok(p) => p,
-        Err(err) => log_error_and_exit!(err),
-    };
+    let shader_program = Shader::new(
+        &PathBuf::from(VERTEX_SHADER_PATH),
+        &PathBuf::from(FRAGMENT_SHADER_PATH),
+    )?;
 
     app.open_window(|ctx| {
         handle_input(ctx);
-        draw(program, vao, &ctx.glfw);
+        if let Err(err) = draw(shader_program, vao, &ctx.glfw) {
+            panic!("{err}")
+        };
     });
+
+    Ok(())
 }
 
-fn draw(program: GLuint, vao: GLuint, glfw: &glfw::Glfw) {
+fn draw(program: Shader, vao: GLuint, glfw: &glfw::Glfw) -> anyhow::Result<()> {
     unsafe {
         gl::Clear(gl::COLOR_BUFFER_BIT);
 
-        gl::UseProgram(program);
+        program.r#use();
         gl::BindVertexArray(vao);
 
-        let time = glfw.get_time();
-        let u_color = time.sin() as f32;
-        let u_color_location = gl::GetUniformLocation(program, c"u_color".as_ptr());
-        if u_color_location < 0 {
-            panic!(
-                "{} is not found in given program",
-                stringify!(u_color_location)
-            )
-        }
-        gl::Uniform3f(u_color_location, u_color, u_color, u_color);
+        let time = glfw.get_time() as f32;
+        let u_color = time.sin();
+        program.set_float(c"u_color", u_color)?;
 
         gl::DrawElements(gl::TRIANGLES, 6, gl::UNSIGNED_INT, null());
+        Ok(())
     }
 }
 
@@ -132,99 +126,5 @@ fn create_buffers(data: &[f32], indecies_data: &[u32]) -> (GLuint, GLuint, GLuin
         gl::EnableVertexAttribArray(1);
 
         (vbo, vao, ebo)
-    }
-}
-
-#[derive(Debug)]
-struct ShaderCompilationError(String);
-impl std::error::Error for ShaderCompilationError {}
-impl std::fmt::Display for ShaderCompilationError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-fn compile_shaders(
-    vertex_src: &str,
-    fragment_src: &str,
-) -> Result<(GLuint, GLuint), ShaderCompilationError> {
-    use std::ffi::CString;
-    unsafe {
-        // CString -> NUL-terminated
-        let vertex_c = CString::new(vertex_src).unwrap();
-        let fragment_c = CString::new(fragment_src).unwrap();
-
-        let vertex_shader = gl::CreateShader(gl::VERTEX_SHADER);
-        let fragment_shader = gl::CreateShader(gl::FRAGMENT_SHADER);
-
-        let v_ptr = vertex_c.as_ptr();
-        gl::ShaderSource(vertex_shader, 1, &v_ptr, null());
-
-        let f_ptr = fragment_c.as_ptr();
-        gl::ShaderSource(fragment_shader, 1, &f_ptr, null());
-
-        gl::CompileShader(vertex_shader);
-        check_shader(vertex_shader, "vertex")?;
-
-        gl::CompileShader(fragment_shader);
-        check_shader(fragment_shader, "fragment")?;
-
-        Ok((vertex_shader, fragment_shader))
-    }
-}
-
-fn check_shader(shader: GLuint, name: &str) -> Result<(), ShaderCompilationError> {
-    let mut success = 0i32;
-    unsafe { gl::GetShaderiv(shader, gl::COMPILE_STATUS, &mut success) };
-
-    if success == 0 {
-        let mut log = vec![0i8; 512];
-        unsafe {
-            gl::GetShaderInfoLog(shader, 512, null_mut(), log.as_mut_ptr());
-        }
-
-        let msg = log.iter().map(|c| *c as u8 as char).collect::<String>();
-
-        return Err(ShaderCompilationError(format!(
-            "{} shader error:\n{}",
-            name, msg
-        )));
-    }
-
-    Ok(())
-}
-
-#[derive(Debug)]
-struct ProgramLinkError(String);
-impl std::error::Error for ProgramLinkError {}
-impl std::fmt::Display for ProgramLinkError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-fn create_program(
-    vertex_shader: GLuint,
-    fragment_shader: GLuint,
-) -> Result<GLuint, ProgramLinkError> {
-    unsafe {
-        let program = gl::CreateProgram();
-        gl::AttachShader(program, vertex_shader);
-        gl::AttachShader(program, fragment_shader);
-        gl::LinkProgram(program);
-
-        let mut success = 0;
-        gl::GetProgramiv(program, gl::LINK_STATUS, &mut success);
-        if success == 0 {
-            let mut log = [0_i8; 512];
-            gl::GetProgramInfoLog(program, 512, null_mut(), log.as_mut_ptr());
-            let log_str = log
-                .into_iter()
-                .map(|ch| ch as u8 as char)
-                .collect::<String>();
-            return Err(ProgramLinkError(format!(
-                "program linking failed: {log_str}",
-            )));
-        }
-        Ok(program)
     }
 }
