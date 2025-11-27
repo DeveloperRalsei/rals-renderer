@@ -1,7 +1,7 @@
 mod app;
-use std::ptr::{addr_of_mut, null, null_mut};
+use std::ptr::{null, null_mut};
 
-use app::{App, AppContext};
+use app::{Window, WindowContext};
 use gl::types::*;
 
 const VERTEXT_SHADER_SOURCE: &str = include_str!("./shaders/default.vert");
@@ -14,18 +14,26 @@ macro_rules! log_error_and_exit {
 }
 
 fn main() {
-    let mut app = match App::new(640, 698, "OpenGL - My first OpenGL app") {
+    let mut app = match Window::new(640, 698, "OpenGL - My first OpenGL app") {
         Ok(app) => app,
         Err(err) => log_error_and_exit!(err),
     };
 
-    let vertecies: [f32; _] = [
-        -0.5, -0.5, 0.0, // bottom left
-        0.5, -0.5, 0.0, // bottom right
-        0.0, 0.5, 0.0, // top
+    let buf_data: [f32; _] = [
+        // vertecies                   // Colors
+        // corners
+        -1.0, 1.0, /* left top */ 1.0, 0.0, 0.0, /* red */
+        -1.0, -1.0, /* left bottom */ 0.0, 1.0, 0.0, /* green */
+        1.0, -1.0, /* right bottom */ 0.0, 0.0, 1.0, /* blue */
+        1.0, 1.0, /* right top */ 1.0, 1.0, 1.0, /* yellow */
     ];
 
-    let (vbo, vao) = create_buffers(&vertecies);
+    let indecies = [
+        0, 1, 2, /* first triangle */
+        2, 3, 0, /* second triangle */
+    ];
+
+    let (_, vao, ebo) = create_buffers(&buf_data, &indecies);
 
     let (vertex_shader, fragment_shader) =
         match compile_shaders(VERTEXT_SHADER_SOURCE, FRAGMENT_SHADER_SOURCE) {
@@ -40,29 +48,42 @@ fn main() {
 
     app.open_window(|ctx| {
         handle_input(ctx);
-        draw(program, vao);
+        draw(program, vao, ebo);
     });
 }
 
-fn draw(program: GLuint, vao: GLuint) {
+fn draw(program: GLuint, vao: GLuint, ebo: GLuint) {
     unsafe {
+        gl::Clear(gl::COLOR_BUFFER_BIT);
         gl::UseProgram(program);
         gl::BindVertexArray(vao);
-        gl::DrawArrays(gl::TRIANGLES, 0, 3);
+        gl::DrawElements(gl::TRIANGLES, 6, gl::UNSIGNED_INT, null());
     }
 }
 
-fn create_buffers(data: &[f32]) -> (GLuint, GLuint) {
+fn handle_input(ctx: &mut WindowContext) {
+    use glfw::{Key, WindowEvent};
+    for (_, event) in glfw::flush_messages(&ctx.events_reciever) {
+        println!("{event:?}");
+        if let WindowEvent::Key(Key::Escape | Key::Q, _, _, _) = event {
+            ctx.window.set_should_close(true)
+        }
+    }
+}
+
+fn create_buffers(data: &[f32], indecies_data: &[u32]) -> (GLuint, GLuint, GLuint) {
     unsafe {
         let mut vbo: GLuint = 0;
         let mut vao: GLuint = 0;
+        let mut ebo: GLuint = 0;
 
         gl::GenVertexArrays(1, &mut vao);
         gl::GenBuffers(1, &mut vbo);
+        gl::GenBuffers(1, &mut ebo);
 
         gl::BindVertexArray(vao);
-        gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
 
+        gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
         gl::BufferData(
             gl::ARRAY_BUFFER,
             size_of_val(data) as _,
@@ -70,30 +91,34 @@ fn create_buffers(data: &[f32]) -> (GLuint, GLuint) {
             gl::STATIC_DRAW,
         );
 
+        gl::BindBuffer(gl::ELEMENT_ARRAY_BUFFER, ebo);
+        gl::BufferData(
+            gl::ELEMENT_ARRAY_BUFFER,
+            size_of_val(indecies_data) as _,
+            indecies_data.as_ptr() as *const _,
+            gl::STATIC_DRAW,
+        );
+
         gl::VertexAttribPointer(
             0,
+            2,
+            gl::FLOAT,
+            gl::FALSE,
+            (5 * size_of::<f32>()) as i32,
+            std::ptr::null(),
+        );
+        gl::VertexAttribPointer(
+            1,
             3,
             gl::FLOAT,
             gl::FALSE,
-            (3 * size_of::<f32>()) as i32,
-            std::ptr::null(),
+            (5 * size_of::<f32>()) as i32,
+            (2 * size_of::<f32>()) as *const _,
         );
         gl::EnableVertexAttribArray(0);
+        gl::EnableVertexAttribArray(1);
 
-        gl::BindBuffer(gl::ARRAY_BUFFER, 0);
-        gl::BindVertexArray(0);
-
-        (vbo, vao)
-    }
-}
-
-fn handle_input(ctx: &mut AppContext) {
-    use glfw::{Key, WindowEvent};
-    for (_, event) in glfw::flush_messages(&ctx.events_reciever) {
-        println!("{event:?}");
-        if let WindowEvent::Key(Key::Escape | Key::Q, _, _, _) = event {
-            ctx.window.set_should_close(true)
-        }
+        (vbo, vao, ebo)
     }
 }
 
