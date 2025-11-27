@@ -14,7 +14,7 @@ macro_rules! log_error_and_exit {
 }
 
 fn main() {
-    let mut app = match Window::new(640, 698, "OpenGL - My first OpenGL app") {
+    let mut app = match Window::new(664, 698, "OpenGL - My first OpenGL app") {
         Ok(app) => app,
         Err(err) => log_error_and_exit!(err),
     };
@@ -22,10 +22,10 @@ fn main() {
     let buf_data: [f32; _] = [
         // vertecies                   // Colors
         // corners
-        -1.0, 1.0, /* left top */ 1.0, 0.0, 0.0, /* red */
+        -1.0, 1.0, /* left top     */ 1.0, 0.0, 0.0, /* red */
         -1.0, -1.0, /* left bottom */ 0.0, 1.0, 0.0, /* green */
         1.0, -1.0, /* right bottom */ 0.0, 0.0, 1.0, /* blue */
-        1.0, 1.0, /* right top */ 1.0, 1.0, 1.0, /* yellow */
+        1.0, 1.0, /* right top     */ 1.0, 1.0, 0.0, /* yellow */
     ];
 
     let indecies = [
@@ -33,7 +33,7 @@ fn main() {
         2, 3, 0, /* second triangle */
     ];
 
-    let (_, vao, ebo) = create_buffers(&buf_data, &indecies);
+    let (_, vao, _) = create_buffers(&buf_data, &indecies);
 
     let (vertex_shader, fragment_shader) =
         match compile_shaders(VERTEXT_SHADER_SOURCE, FRAGMENT_SHADER_SOURCE) {
@@ -48,15 +48,23 @@ fn main() {
 
     app.open_window(|ctx| {
         handle_input(ctx);
-        draw(program, vao, ebo);
+        draw(program, vao, &ctx.glfw);
     });
 }
 
-fn draw(program: GLuint, vao: GLuint, ebo: GLuint) {
+fn draw(program: GLuint, vao: GLuint, glfw: &glfw::Glfw) {
     unsafe {
         gl::Clear(gl::COLOR_BUFFER_BIT);
+
         gl::UseProgram(program);
         gl::BindVertexArray(vao);
+
+        let time = glfw.get_time();
+        let u_color = time.sin() as f32;
+        println!("{u_color}");
+        let u_color_location = gl::GetUniformLocation(program, c"u_color".as_ptr());
+        gl::Uniform3f(u_color_location, u_color, u_color, u_color);
+
         gl::DrawElements(gl::TRIANGLES, 6, gl::UNSIGNED_INT, null());
     }
 }

@@ -2,8 +2,11 @@
 
 out vec4 FragColor;
 
-in vec3 vColor;
+in vec3 v_color;
+
+uniform vec3 u_color;
 
 void main() {
-    FragColor = vec4(vColor, 1.0);
+    vec3 color_comb = v_color.rgb + u_color.rgb;
+    FragColor = vec4(color_comb, 1.0);
 }
