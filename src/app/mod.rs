@@ -32,6 +32,40 @@ impl Window {
         })
     }
 
+    pub fn new_fullscreen(width: u32, height: u32, title: &str) -> anyhow::Result<Self> {
+        let mut glfw = glfw::init_no_callbacks()?;
+        let (mut window, events_rec) = glfw
+            .clone()
+            .with_primary_monitor(|_, m| {
+                glfw.create_window(
+                    width,
+                    height,
+                    title,
+                    m.map_or(WindowMode::Windowed, |m| WindowMode::FullScreen(m)),
+                )
+            })
+            .expect("Failed to create GLFW window.");
+
+        window.make_current();
+        window.set_key_polling(true);
+
+        Self::initialize_opengl(&mut glfw, width, height);
+        Self::initialize_window(&mut window);
+
+        Ok(Self {
+            metadata: WindowMetadata {
+                width,
+                height,
+                title: title.to_string(),
+            },
+            ctx: WindowContext {
+                window,
+                glfw,
+                events_reciever: events_rec,
+            },
+        })
+    }
+
     fn initialize_opengl(glfw: &mut glfw::Glfw, width: u32, height: u32) {
         gl::load_with(|proc_name| {
             glfw.get_proc_address_raw(proc_name)
@@ -40,7 +74,7 @@ impl Window {
 
         unsafe {
             gl::Viewport(0, 0, width as i32, height as i32);
-            gl::ClearColor(0.0, 0.0, 0.0, 1.0);
+            gl::ClearColor(0.0, 0.0, 0.0, 0.0);
         }
     }
 

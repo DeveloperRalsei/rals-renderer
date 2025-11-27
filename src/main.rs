@@ -14,7 +14,7 @@ macro_rules! log_error_and_exit {
 }
 
 fn main() {
-    let mut app = match Window::new(664, 698, "OpenGL - My first OpenGL app") {
+    let mut app = match Window::new_fullscreen(1366, 768, "OpenGL - My first OpenGL App") {
         Ok(app) => app,
         Err(err) => log_error_and_exit!(err),
     };
@@ -61,8 +61,13 @@ fn draw(program: GLuint, vao: GLuint, glfw: &glfw::Glfw) {
 
         let time = glfw.get_time();
         let u_color = time.sin() as f32;
-        println!("{u_color}");
         let u_color_location = gl::GetUniformLocation(program, c"u_color".as_ptr());
+        if u_color_location < 0 {
+            panic!(
+                "{} is not found in given program",
+                stringify!(u_color_location)
+            )
+        }
         gl::Uniform3f(u_color_location, u_color, u_color, u_color);
 
         gl::DrawElements(gl::TRIANGLES, 6, gl::UNSIGNED_INT, null());
