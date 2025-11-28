@@ -1,10 +1,7 @@
-mod app;
 use std::{path::PathBuf, ptr::null};
 
-use app::{Window, WindowContext};
 use gl::types::*;
-
-use crate::app::Shader;
+use opengl_app::{Shader, Window, WindowContext};
 
 macro_rules! log_error_and_exit {
     ( $msg: expr ) => {
