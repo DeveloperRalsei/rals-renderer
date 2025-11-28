@@ -21,15 +21,26 @@ fn main() -> anyhow::Result<()> {
     let buf_data: [f32; _] = [
         // vertecies                   // Colors
         // corners
-        -1.0, 1.0, /* left top     */ 1.0, 0.0, 0.0, /* red */
-        -1.0, -1.0, /* left bottom */ 0.0, 1.0, 0.0, /* green */
-        1.0, -1.0, /* right bottom */ 0.0, 0.0, 1.0, /* blue */
-        1.0, 1.0, /* right top     */ 1.0, 1.0, 0.0, /* yellow */
+        -1.0, 1.0, /* left top      */ 1.0, 0.0, 0.0, /* red */
+        -1.0, 0.0, /* left center   */ 1.0, 0.0, 1.0, /* purple */
+        -1.0, -1.0, /* left bottom  */ 0.0, 1.0, 0.0, /* green */
+        1.0, 1.0, /* right top      */ 1.0, 1.0, 0.0, /* yellow */
+        1.0, 0.0, /* right center   */ 1.0, 0.0, 1.0, /* purple */
+        1.0, -1.0, /* right bottom  */ 0.0, 0.0, 1.0, /* blue */
+        0.0, 1.0, /* top center     */ 1.0, 0.5, 0.5, /* cyan */
+        0.0, 0.0, /* center         */ 1.0, 1.0, 1.0, /* white */
+        0.0, -1.0, /* bottom center */ 0.0, 1.0, 1.0, /* cyan */
     ];
 
     let indecies = [
-        0, 1, 2, /* first triangle */
-        2, 3, 0, /* second triangle */
+        0, 1, 7,
+        1, 2, 7,
+        2, 8, 7,
+        8, 5, 7,
+        5, 4, 7,
+        4, 3, 7,
+        3, 6, 7,
+        6, 0, 7
     ];
 
     let (_, vao, _) = create_buffers(&buf_data, &indecies);
@@ -60,7 +71,7 @@ fn draw(program: Shader, vao: GLuint, glfw: &glfw::Glfw) -> anyhow::Result<()> {
         let u_color = time.sin();
         program.set_float(c"u_color", u_color)?;
 
-        gl::DrawElements(gl::TRIANGLES, 6, gl::UNSIGNED_INT, null());
+        gl::DrawElements(gl::TRIANGLES, 24, gl::UNSIGNED_INT, null());
         Ok(())
     }
 }
@@ -91,7 +102,7 @@ fn create_buffers(data: &[f32], indecies_data: &[u32]) -> (GLuint, GLuint, GLuin
         gl::BufferData(
             gl::ARRAY_BUFFER,
             size_of_val(data) as _,
-            data.as_ptr() as *const _,
+            data.as_ptr() as _,
             gl::STATIC_DRAW,
         );
 
