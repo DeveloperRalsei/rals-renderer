@@ -3,19 +3,13 @@ use std::{path::PathBuf, ptr::null};
 use gl::types::*;
 use opengl_app::{Shader, Window, WindowContext};
 
-macro_rules! log_error_and_exit {
-    ( $msg: expr ) => {
-        panic!("\x1b[31mError\x1b[0m: {}", $msg)
-    };
-}
-
 const VERTEX_SHADER_PATH: &str = "./shaders/default.vert";
 const FRAGMENT_SHADER_PATH: &str = "./shaders/default.frag";
 
 fn main() -> anyhow::Result<()> {
     let mut app = match Window::new_fullscreen(1366, 768, "OpenGL - My first OpenGL App") {
         Ok(app) => app,
-        Err(err) => log_error_and_exit!(err),
+        Err(err) => panic!("\x1b[31mError\x1b[0m: {err}"),
     };
 
     let buf_data: [f32; _] = [
@@ -33,14 +27,14 @@ fn main() -> anyhow::Result<()> {
     ];
 
     let indecies = [
-        0, 1, 7,
-        1, 2, 7,
-        2, 8, 7,
-        8, 5, 7,
-        5, 4, 7,
-        4, 3, 7,
-        3, 6, 7,
-        6, 0, 7
+        0, 1, 7, //
+        1, 2, 7, //
+        2, 8, 7, //
+        8, 5, 7, //
+        5, 4, 7, //
+        4, 3, 7, //
+        3, 6, 7, //
+        6, 0, 7, //
     ];
 
     let (_, vao, _) = create_buffers(&buf_data, &indecies);
@@ -116,7 +110,7 @@ fn create_buffers(data: &[f32], indecies_data: &[u32]) -> (GLuint, GLuint, GLuin
 
         gl::VertexAttribPointer(
             0,
-            2,
+            3,
             gl::FLOAT,
             gl::FALSE,
             (5 * size_of::<f32>()) as i32,

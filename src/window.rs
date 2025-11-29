@@ -13,8 +13,8 @@ impl Window {
             .expect("Failed to create window");
 
         window.make_current();
-        window.set_key_polling(true);
 
+        Self::initialize_input_polling_events(&mut window);
         Self::initialize_opengl(&mut glfw, width, height);
         Self::initialize_window(&mut window);
 
@@ -47,8 +47,8 @@ impl Window {
             .expect("Failed to create GLFW window.");
 
         window.make_current();
-        window.set_key_polling(true);
 
+        Self::initialize_input_polling_events(&mut window);
         Self::initialize_opengl(&mut glfw, width, height);
         Self::initialize_window(&mut window);
 
@@ -76,6 +76,13 @@ impl Window {
             gl::Viewport(0, 0, width as i32, height as i32);
             gl::ClearColor(0.0, 0.0, 0.0, 0.0);
         }
+    }
+
+    fn initialize_input_polling_events(window: &mut glfw::PWindow) {
+        window.set_all_polling(true);
+        window.set_char_polling(false);
+        window.set_char_mods_polling(false);
+        window.set_cursor_mode(glfw::CursorMode::Hidden);
     }
 
     fn initialize_window(window: &mut glfw::PWindow) {
