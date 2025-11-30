@@ -3,7 +3,7 @@ use glfw::{Context, GlfwReceiver, WindowEvent, WindowMode};
 pub struct Window<V> {
     ctx: WindowContext,
     /// User defined values that can change on every frame
-    pub values: V,
+    values: V,
 }
 
 impl<V> Window<V> {
@@ -37,9 +37,9 @@ impl<V> Window<V> {
     }
 
     /// Use after initizalize a window
-    pub fn config<T, F>(&mut self, config_cb: F) -> T
+    pub fn config<F>(&mut self, config_cb: F)
     where
-        F: Fn(&mut WindowContext, &mut V) -> T,
+        F: Fn(&mut WindowContext, &mut V),
     {
         config_cb(&mut self.ctx, &mut self.values)
     }
