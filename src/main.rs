@@ -1,15 +1,12 @@
 use std::{
-    cell::OnceCell,
     path::{Path, PathBuf},
     ptr::null,
-    sync::Mutex,
 };
 
 use gl::types::*;
 use nalgebra_glm as glm;
 use opengl_app::{Shader, Window, WindowContext};
 
-static mut CAMERA: OnceCell<Mutex<Camera>> = OnceCell::new();
 const VERTEX_SHADER_PATH: &str = "./resources/shaders/default.vert";
 const FRAGMENT_SHADER_PATH: &str = "./resources/shaders/default.frag";
 const RESOLUTION: (u32, u32) = (1366, 768);
@@ -31,6 +28,7 @@ struct Camera {
     fov: f32,
     last_x: f32,
     last_y: f32,
+    zoomed: bool,
 }
 
 #[derive(Default)]
@@ -168,7 +166,11 @@ fn main() -> anyhow::Result<()> {
 
         let proj = glm::perspective(
             width as f32 / height as f32,
-            v_ctx.camera.fov.to_radians(),
+            if v_ctx.camera.zoomed {
+                20f32.to_radians()
+            } else {
+                v_ctx.camera.fov.to_radians()
+            },
             0.1,
             100.0,
         );
@@ -198,12 +200,12 @@ fn main() -> anyhow::Result<()> {
 
 // since the we don't use values contex the value type doesn't matter
 fn handle_input(window_ctx: &mut WindowContext, values_ctx: &mut AppContext) {
-    use glfw::{Key, WindowEvent};
+    use glfw::{Action, Key, MouseButton, WindowEvent};
     let camera = &mut values_ctx.camera;
-    handle_mouse_inputs(camera, window_ctx.window.get_cursor_pos());
-    if process_camera_inputs(camera, window_ctx) {
-        return;
-    }
+    let old_fov = camera.fov;
+
+    process_mouse_inputs(camera, window_ctx);
+    process_camera_inputs(camera, window_ctx);
 
     for (_, event) in glfw::flush_messages(&window_ctx.events_reciever) {
         match event {
@@ -218,13 +220,22 @@ fn handle_input(window_ctx: &mut WindowContext, values_ctx: &mut AppContext) {
                 }
                 window_ctx.metadata.is_fullscreen = !window_ctx.metadata.is_fullscreen;
             }
+            WindowEvent::MouseButton(MouseButton::Button2, action, _) => {
+                if let Action::Press = action {
+                    camera.zoomed = true
+                } else if let Action::Release = action {
+                    camera.zoomed = false
+                }
+            }
             WindowEvent::Size(width, heigth) => unsafe { gl::Viewport(0, 0, width, heigth) },
             _ => {}
         }
     }
 }
 
-fn handle_mouse_inputs(camera: &mut Camera, (m_xpos, m_ypos): (f64, f64)) {
+fn process_mouse_inputs(camera: &mut Camera, window_ctx: &WindowContext) {
+    let (m_xpos, m_ypos) = window_ctx.window.get_cursor_pos();
+
     if camera.first_mouse {
         camera.last_x = m_xpos as f32;
         camera.last_y = m_ypos as f32;
@@ -253,31 +264,23 @@ fn handle_mouse_inputs(camera: &mut Camera, (m_xpos, m_ypos): (f64, f64)) {
 }
 
 /// THIS IS DISGUSTING
-fn process_camera_inputs(camera: &mut Camera, window_ctx: &WindowContext) -> bool {
+fn process_camera_inputs(camera: &mut Camera, window_ctx: &WindowContext) {
     use glfw::{Action, Key};
     let window = &window_ctx.window;
 
     let cam_speed = camera.speed * window_ctx.delta;
     if let Action::Press = window.get_key(Key::W) {
         camera.pos += cam_speed * camera.front;
-        true
     } else if let Action::Press = window.get_key(Key::S) {
         camera.pos -= cam_speed * camera.front;
-        true
     } else if let Action::Press = window.get_key(Key::A) {
         camera.pos -= glm::normalize(&glm::cross(&camera.front, &camera.up)) * cam_speed;
-        true
     } else if let Action::Press = window.get_key(Key::D) {
         camera.pos += glm::normalize(&glm::cross(&camera.front, &camera.up)) * cam_speed;
-        true
     } else if let Action::Press = window.get_key(Key::Space) {
         camera.pos.y += cam_speed;
-        true
     } else if let Action::Press = window.get_key(Key::LeftShift) {
         camera.pos.y -= cam_speed;
-        true
-    } else {
-        false
     }
 }
 
