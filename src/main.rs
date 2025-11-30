@@ -25,8 +25,22 @@ fn main() -> anyhow::Result<()> {
         gl::Enable(gl::DEPTH_TEST);
     });
 
+    let cube_positions = [
+        glm::vec3(0.0, 0.0, 0.0),
+        glm::vec3(2.0, 5.0, -15.0),
+        glm::vec3(-1.5, -2.2, -2.5),
+        glm::vec3(-3.8, -2.0, -12.3),
+        glm::vec3(2.4, -0.4, -3.5),
+        glm::vec3(-1.7, 3.0, -7.5),
+        glm::vec3(1.3, -2.0, -2.5),
+        glm::vec3(1.5, 2.0, -2.5),
+        glm::vec3(1.5, 0.2, -1.5),
+        glm::vec3(-1.3, 1.0, -1.5),
+    ];
+
     // WARN: Got this from ai (Im lazy to write all myself)
     let buf_data: [f32; _] = [
+        // Vertecies(3) + UV(2) = Stride(5)
         // front (z = +0.5)
         -0.5, -0.5, 0.5, 0.0, 0.0, //
         0.5, -0.5, 0.5, 1.0, 0.0, //
@@ -64,13 +78,12 @@ fn main() -> anyhow::Result<()> {
     ];
 
     let indices = [
-        // front
-        0, 1, 2, /* */ 2, 3, 0, // back
-        4, 5, 6, /* */ 6, 7, 4, // left
-        8, 9, 10, /* */ 10, 11, 8, // right
-        12, 13, 14, /* */ 14, 15, 12, // top
-        16, 17, 18, /* */ 18, 19, 16, // bottom
-        20, 21, 22, /* */ 22, 23, 20,
+        0, 1, 2, /* */ 2, 3, 0, // front
+        4, 5, 6, /* */ 6, 7, 4, // back
+        8, 9, 10, /* */ 10, 11, 8, // left
+        12, 13, 14, /* */ 14, 15, 12, // right
+        16, 17, 18, /* */ 18, 19, 16, // top
+        20, 21, 22, /* */ 22, 23, 20, // bottom
     ];
 
     let container_texture = create_textures(&PathBuf::from("./resources/textures/container.jpg"))?;
@@ -104,8 +117,16 @@ fn main() -> anyhow::Result<()> {
         shader_program.set_mat4(c"proj", proj)?;
 
         gl::BindVertexArray(vao);
-        gl::DrawElements(gl::TRIANGLES, indices.len() as _, gl::UNSIGNED_INT, null());
-        gl::DrawElements(gl::TRIANGLES, indices.len() as _, gl::UNSIGNED_INT, null());
+
+        for (i, cube_pos) in cube_positions.iter().enumerate() {
+            let mut model = glm::Mat4::identity();
+            model = glm::translate(&model, cube_pos);
+            let angle = 20_f32 * i as f32;
+            model = glm::rotate(&model, angle.to_radians(), &glm::vec3(1.0, 0.3, 0.5));
+            model = glm::rotate(&model, time, &glm::vec3(1., 1., 1.));
+            shader_program.set_mat4(c"model", model)?;
+            gl::DrawElements(gl::TRIANGLES, indices.len() as _, gl::UNSIGNED_INT, null());
+        }
         Ok(())
     });
 
