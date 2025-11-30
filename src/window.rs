@@ -1,5 +1,3 @@
-use std::time::Instant;
-
 use glfw::{Context, GlfwReceiver, WindowEvent, WindowMode};
 
 pub struct Window<V> {
@@ -32,6 +30,7 @@ impl<V> Window<V> {
                 window,
                 glfw,
                 events_reciever: events_rec,
+                delta: 0.,
             },
             values,
         })
@@ -40,9 +39,9 @@ impl<V> Window<V> {
     /// Use after initizalize a window
     pub fn config<T, F>(&mut self, config_cb: F) -> T
     where
-        F: Fn(&mut WindowContext) -> T,
+        F: Fn(&mut WindowContext, &mut V) -> T,
     {
-        config_cb(&mut self.ctx)
+        config_cb(&mut self.ctx, &mut self.values)
     }
 
     pub fn new_fullscreen(width: u32, height: u32, title: &str, values: V) -> anyhow::Result<Self> {
@@ -76,6 +75,7 @@ impl<V> Window<V> {
                 window,
                 glfw,
                 events_reciever: events_rec,
+                delta: 0.,
             },
             values,
         })
@@ -111,17 +111,19 @@ impl<V> Window<V> {
 
     pub fn open_window<F>(&mut self, draw_cb: F)
     where
-        F: Fn(&mut WindowContext, f32, &mut V) -> anyhow::Result<()>,
+        F: Fn(&mut WindowContext, &mut V) -> anyhow::Result<()>,
     {
-        let mut last_frame = Instant::now();
+        let mut last_frame = self.ctx.glfw.get_time() as f32;
         while !self.ctx.window.should_close() {
-            let now = Instant::now();
-            let delta = now.duration_since(last_frame).as_secs_f32();
+            let now = self.ctx.glfw.get_time() as f32;
+            let delta = now - last_frame;
             last_frame = now;
+            self.ctx.delta = delta;
+
             self.ctx.window.swap_buffers();
             self.ctx.glfw.poll_events();
 
-            if let Err(err) = draw_cb(&mut self.ctx, delta, &mut self.values) {
+            if let Err(err) = draw_cb(&mut self.ctx, &mut self.values) {
                 panic!("{err}")
             };
         }
@@ -149,4 +151,5 @@ pub struct WindowContext {
     pub glfw: glfw::Glfw,
     pub events_reciever: EventsReciever,
     pub metadata: WindowMetadata,
+    pub delta: f32,
 }

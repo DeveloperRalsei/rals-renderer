@@ -13,14 +13,45 @@ const FRAGMENT_SHADER_PATH: &str = "./resources/shaders/default.frag";
 const RESOLUTION: (u32, u32) = (1366, 768);
 const POV: f32 = 45.0;
 
+#[derive(Default)]
+struct Camera {
+    pos: glm::Vec3,
+    front: glm::Vec3,
+    up: glm::Vec3,
+    target: glm::Vec3,
+    direction: glm::Vec3,
+    right: glm::Vec3,
+    speed: f32,
+}
+
+#[derive(Default)]
+struct AppContext {
+    camera: Camera,
+}
+
 fn main() -> anyhow::Result<()> {
     let (width, height) = RESOLUTION;
-    let mut app = match Window::new_fullscreen(width, height, "OpenGL - My first OpenGL App", 0) {
+    let mut app = match Window::new_fullscreen(
+        width,
+        height,
+        "OpenGL - My first OpenGL App",
+        AppContext::default(),
+    ) {
         Ok(app) => app,
         Err(err) => panic!("\x1b[31mError\x1b[0m: {err}"),
     };
 
-    app.config(|_| unsafe {
+    app.config(|_, v_ctx| unsafe {
+        // WTF!? ARE THESE SHIT!?
+        v_ctx.camera.pos = glm::vec3(0., 0., 3.);
+        v_ctx.camera.target = glm::vec3(0., 0., 0.); // scene origin
+        v_ctx.camera.direction = glm::normalize(&(v_ctx.camera.pos - v_ctx.camera.target));
+        v_ctx.camera.right =
+            glm::normalize(&glm::cross(&glm::vec3(0., 1., 0.), &v_ctx.camera.direction));
+        v_ctx.camera.up = glm::cross(&v_ctx.camera.direction, &v_ctx.camera.right);
+        v_ctx.camera.front = glm::vec3(0., 0., -1.);
+        v_ctx.camera.speed = 10.0;
+
         gl::ClearColor(0.1, 0.1, 0.1, 1.);
         gl::Enable(gl::DEPTH_TEST);
     });
@@ -100,17 +131,21 @@ fn main() -> anyhow::Result<()> {
         gl::BindTexture(gl::TEXTURE_2D, container_texture);
     }
 
-    app.open_window(|ctx, _, _| unsafe {
-        handle_input(ctx);
-        let time = ctx.glfw.get_time() as f32;
+    app.open_window(|ctx, v_ctx| unsafe {
+        handle_input(ctx, v_ctx);
+        let time = ctx.glfw.get_time() as f32 * 2.;
 
         gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
 
-        let mut model = glm::Mat4::identity();
-        let view = glm::translate(&glm::Mat4::identity(), &glm::vec3(0., 0., -3.));
-        let proj = glm::perspective(width as f32 / height as f32, POV.to_radians(), 0.1, 100.);
+        // Global model matrix for every object in the scene
+        let model = glm::Mat4::identity();
+        let view = glm::look_at(
+            &v_ctx.camera.pos,
+            &(v_ctx.camera.pos + v_ctx.camera.front),
+            &v_ctx.camera.up,
+        );
 
-        model = glm::rotate(&model, time, &glm::vec3(1., 1., 1.));
+        let proj = glm::perspective(width as f32 / height as f32, POV.to_radians(), 0.1, 100.0);
 
         shader_program.set_mat4(c"model", model)?;
         shader_program.set_mat4(c"view", view)?;
@@ -119,6 +154,8 @@ fn main() -> anyhow::Result<()> {
         gl::BindVertexArray(vao);
 
         for (i, cube_pos) in cube_positions.iter().enumerate() {
+            // A model matrix for a single cube
+            // Not for every item in the scene
             let mut model = glm::Mat4::identity();
             model = glm::translate(&model, cube_pos);
             let angle = 20_f32 * i as f32;
@@ -134,23 +171,58 @@ fn main() -> anyhow::Result<()> {
 }
 
 // since the we don't use values contex the value type doesn't matter
-fn handle_input(ctx: &mut WindowContext) {
+fn handle_input(window_ctx: &mut WindowContext, values_ctx: &mut AppContext) {
     use glfw::{Key, WindowEvent};
-    for (_, event) in glfw::flush_messages(&ctx.events_reciever) {
+    if process_camera_inputs(&mut values_ctx.camera, window_ctx) {
+        return;
+    }
+
+    for (_, event) in glfw::flush_messages(&window_ctx.events_reciever) {
         println!("{event:?}");
+
         match event {
             WindowEvent::Key(Key::Escape | Key::Q, _, _, _) => {
-                ctx.window.set_should_close(true);
+                window_ctx.window.set_should_close(true);
             }
-            _ => {
-                if ctx.metadata.is_fullscreen {
-                    ctx.window.iconify();
+            WindowEvent::Key(Key::F11, _, _, _) => {
+                if window_ctx.metadata.is_fullscreen {
+                    window_ctx.window.iconify();
                 } else {
-                    ctx.window.maximize();
+                    window_ctx.window.maximize();
                 }
-                ctx.metadata.is_fullscreen = !ctx.metadata.is_fullscreen;
+                window_ctx.metadata.is_fullscreen = !window_ctx.metadata.is_fullscreen;
             }
+            WindowEvent::Size(width, heigth) => unsafe { gl::Viewport(0, 0, width, heigth) },
+            _ => {}
         }
+    }
+}
+
+/// THIS IS DISGUSTING
+fn process_camera_inputs(camera: &mut Camera, window_ctx: &WindowContext) -> bool {
+    use glfw::{Action, Key};
+    let window = &window_ctx.window;
+    let cam_speed = camera.speed * window_ctx.delta;
+    if let Action::Press = window.get_key(Key::W) {
+        camera.pos.z -= cam_speed;
+        true
+    } else if let Action::Press = window.get_key(Key::S) {
+        camera.pos.z += cam_speed;
+        true
+    } else if let Action::Press = window.get_key(Key::A) {
+        camera.pos.x -= cam_speed;
+        true
+    } else if let Action::Press = window.get_key(Key::D) {
+        camera.pos.x += cam_speed;
+        true
+    } else if let Action::Press = window.get_key(Key::Space) {
+        camera.pos.y += cam_speed;
+        true
+    } else if let Action::Press = window.get_key(Key::LeftShift) {
+        camera.pos.y -= cam_speed;
+        true
+    } else {
+        false
     }
 }
 
