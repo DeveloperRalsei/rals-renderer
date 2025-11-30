@@ -7,6 +7,6 @@ edition = "2024"
 anyhow = "1.0.100"
 gl = "0.14.0"
 glfw = { version = "0.60.0", features = ["all"] }
-glm = "0.3.0"
 image = "0.25.9"
+nalgebra-glm = "0.20.0"
 serde = { version = "1.0.228", features = ["serde_derive"] }

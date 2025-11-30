@@ -1,10 +1,14 @@
-use std::{path::PathBuf, ptr::null};
+extern crate nalgebra_glm as na;
+use std::{
+    path::{Path, PathBuf},
+    ptr::null,
+};
 
 use gl::types::*;
 use opengl_app::{Shader, Window, WindowContext};
 
-const VERTEX_SHADER_PATH: &str = "./shaders/default.vert";
-const FRAGMENT_SHADER_PATH: &str = "./shaders/default.frag";
+const VERTEX_SHADER_PATH: &str = "./resources/shaders/default.vert";
+const FRAGMENT_SHADER_PATH: &str = "./resources/shaders/default.frag";
 
 fn main() -> anyhow::Result<()> {
     let mut app = match Window::new_fullscreen(1366, 768, "OpenGL - My first OpenGL App") {
@@ -13,29 +17,21 @@ fn main() -> anyhow::Result<()> {
     };
 
     let buf_data: [f32; _] = [
-        // vertecies                   // Colors
-        // corners
-        -1.0, 1.0, /* left top      */ 1.0, 0.0, 0.0, /* red */
-        -1.0, 0.0, /* left center   */ 1.0, 0.0, 1.0, /* purple */
-        -1.0, -1.0, /* left bottom  */ 0.0, 1.0, 0.0, /* green */
-        1.0, 1.0, /* right top      */ 1.0, 1.0, 0.0, /* yellow */
-        1.0, 0.0, /* right center   */ 1.0, 0.0, 1.0, /* purple */
-        1.0, -1.0, /* right bottom  */ 0.0, 0.0, 1.0, /* blue */
-        0.0, 1.0, /* top center     */ 1.0, 0.5, 0.5, /* cyan */
-        0.0, 0.0, /* center         */ 1.0, 1.0, 1.0, /* white */
-        0.0, -1.0, /* bottom center */ 0.0, 1.0, 1.0, /* cyan */
+        // Vectecies(2) | Colors(3) | UV(2) = Stride(7)
+        -0.5, 0.5, /*  */ 1.0, 0.0, 0.0, /* */ 0.0, 1.0, // top left, red
+        -0.5, -0.5, /* */ 0.0, 1.0, 0.0, /* */ 0.0, 0.0, // bottom left, green
+        0.5, 0.5, /*   */ 0.0, 0.0, 1.0, /* */ 1.0, 1.0, // top right, blue,
+        0.5, -0.5, /*  */ 1.0, 1.0, 0.0, /* */ 1.0, 0.0, // bottom right, yellow
     ];
 
     let indecies = [
-        0, 1, 7, //
-        1, 2, 7, //
-        2, 8, 7, //
-        8, 5, 7, //
-        5, 4, 7, //
-        4, 3, 7, //
-        3, 6, 7, //
-        6, 0, 7, //
+        0, 1, 2, //
+        2, 3, 1, //
     ];
+
+    let container_texture = create_textures(&PathBuf::from("./resources/textures/container.jpg"))?;
+    let awesome_face_texture =
+        create_textures(&PathBuf::from("./resources/textures/awesomeface.png"))?;
 
     let (_, vao, _) = create_buffers(&buf_data, &indecies);
 
@@ -44,38 +40,45 @@ fn main() -> anyhow::Result<()> {
         &PathBuf::from(FRAGMENT_SHADER_PATH),
     )?;
 
-    app.open_window(|ctx| {
+    app.open_window(|ctx, _| unsafe {
         handle_input(ctx);
-        if let Err(err) = draw(shader_program, vao, &ctx.glfw) {
-            panic!("{err}")
-        };
+
+        gl::Clear(gl::COLOR_BUFFER_BIT);
+
+        shader_program.r#use();
+
+        gl::ActiveTexture(gl::TEXTURE0);
+        gl::BindTexture(gl::TEXTURE_2D, container_texture);
+        gl::ActiveTexture(gl::TEXTURE1);
+        gl::BindTexture(gl::TEXTURE_2D, awesome_face_texture);
+
+        shader_program.set_int(c"u_tex_1", 0)?;
+        shader_program.set_int(c"u_tex_2", 1)?;
+
+        gl::BindVertexArray(vao);
+        gl::DrawElements(gl::TRIANGLES, indecies.len() as _, gl::UNSIGNED_INT, null());
+        Ok(())
     });
 
     Ok(())
-}
-
-fn draw(program: Shader, vao: GLuint, glfw: &glfw::Glfw) -> anyhow::Result<()> {
-    unsafe {
-        gl::Clear(gl::COLOR_BUFFER_BIT);
-
-        program.r#use();
-        gl::BindVertexArray(vao);
-
-        let time = glfw.get_time() as f32;
-        let u_color = time.sin();
-        program.set_float(c"u_color", u_color)?;
-
-        gl::DrawElements(gl::TRIANGLES, 24, gl::UNSIGNED_INT, null());
-        Ok(())
-    }
 }
 
 fn handle_input(ctx: &mut WindowContext) {
     use glfw::{Key, WindowEvent};
     for (_, event) in glfw::flush_messages(&ctx.events_reciever) {
         println!("{event:?}");
-        if let WindowEvent::Key(Key::Escape | Key::Q, _, _, _) = event {
-            ctx.window.set_should_close(true)
+        match event {
+            WindowEvent::Key(Key::Escape | Key::Q, _, _, _) => {
+                ctx.window.set_should_close(true);
+            }
+            _ => {
+                if ctx.metadata.is_fullscreen {
+                    ctx.window.iconify();
+                } else {
+                    ctx.window.maximize();
+                }
+                ctx.metadata.is_fullscreen = !ctx.metadata.is_fullscreen;
+            }
         }
     }
 }
@@ -110,10 +113,10 @@ fn create_buffers(data: &[f32], indecies_data: &[u32]) -> (GLuint, GLuint, GLuin
 
         gl::VertexAttribPointer(
             0,
-            3,
+            2,
             gl::FLOAT,
             gl::FALSE,
-            (5 * size_of::<f32>()) as i32,
+            (7 * size_of::<f32>()) as i32,
             std::ptr::null(),
         );
         gl::VertexAttribPointer(
@@ -121,12 +124,52 @@ fn create_buffers(data: &[f32], indecies_data: &[u32]) -> (GLuint, GLuint, GLuin
             3,
             gl::FLOAT,
             gl::FALSE,
-            (5 * size_of::<f32>()) as i32,
+            (7 * size_of::<f32>()) as i32,
             (2 * size_of::<f32>()) as *const _,
+        );
+        gl::VertexAttribPointer(
+            2,
+            2,
+            gl::FLOAT,
+            gl::FALSE,
+            (7 * size_of::<f32>()) as i32,
+            (5 * size_of::<f32>()) as *const _,
         );
         gl::EnableVertexAttribArray(0);
         gl::EnableVertexAttribArray(1);
+        gl::EnableVertexAttribArray(2);
+
+        gl::BindBuffer(gl::ARRAY_BUFFER, 0);
 
         (vbo, vao, ebo)
+    }
+}
+
+fn create_textures(path: &Path) -> Result<GLuint, image::ImageError> {
+    use image::GenericImageView;
+    let img = image::open(path)?.flipv();
+    // as pixels
+    let (width, height) = img.dimensions();
+    let img_data = img.into_rgba8().into_raw();
+
+    unsafe {
+        let mut texture: GLuint = 0;
+
+        gl::GenTextures(1, &mut texture);
+        gl::BindTexture(gl::TEXTURE_2D, texture);
+        gl::TexImage2D(
+            gl::TEXTURE_2D,
+            0,
+            gl::RGB as _,
+            width as i32,
+            height as i32,
+            0,
+            gl::RGBA,
+            gl::UNSIGNED_BYTE,
+            img_data.as_ptr() as _,
+        );
+        gl::GenerateMipmap(gl::TEXTURE_2D);
+
+        Ok(texture)
     }
 }

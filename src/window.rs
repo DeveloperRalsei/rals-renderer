@@ -1,7 +1,8 @@
+use std::time::Instant;
+
 use glfw::{Context, GlfwReceiver, WindowEvent, WindowMode};
 
 pub struct Window {
-    pub metadata: WindowMetadata,
     pub ctx: WindowContext,
 }
 
@@ -19,17 +20,26 @@ impl Window {
         Self::initialize_window(&mut window);
 
         Ok(Self {
-            metadata: WindowMetadata {
-                width,
-                height,
-                title: title.to_string(),
-            },
             ctx: WindowContext {
+                metadata: WindowMetadata {
+                    width,
+                    height,
+                    title: title.to_string(),
+                    is_fullscreen: false,
+                },
                 window,
                 glfw,
                 events_reciever: events_rec,
             },
         })
+    }
+
+    /// Use after initizalize a window
+    pub fn config<T, F>(&mut self, config_cb: F) -> T
+    where
+        F: Fn(&mut WindowContext) -> T,
+    {
+        config_cb(&mut self.ctx)
     }
 
     pub fn new_fullscreen(width: u32, height: u32, title: &str) -> anyhow::Result<Self> {
@@ -53,12 +63,13 @@ impl Window {
         Self::initialize_window(&mut window);
 
         Ok(Self {
-            metadata: WindowMetadata {
-                width,
-                height,
-                title: title.to_string(),
-            },
             ctx: WindowContext {
+                metadata: WindowMetadata {
+                    width,
+                    height,
+                    title: title.to_string(),
+                    is_fullscreen: true,
+                },
                 window,
                 glfw,
                 events_reciever: events_rec,
@@ -96,13 +107,19 @@ impl Window {
 
     pub fn open_window<F>(&mut self, draw_cb: F)
     where
-        F: Fn(&mut WindowContext),
+        F: Fn(&mut WindowContext, f32) -> anyhow::Result<()>,
     {
+        let mut last_frame = Instant::now();
         while !self.ctx.window.should_close() {
+            let now = Instant::now();
+            let delta = now.duration_since(last_frame).as_secs_f32();
+            last_frame = now;
             self.ctx.window.swap_buffers();
             self.ctx.glfw.poll_events();
 
-            draw_cb(&mut self.ctx)
+            if let Err(err) = draw_cb(&mut self.ctx, delta) {
+                panic!("{err}")
+            };
         }
     }
 
@@ -119,6 +136,7 @@ pub struct WindowMetadata {
     pub width: u32,
     pub height: u32,
     pub title: String,
+    pub is_fullscreen: bool,
 }
 
 type EventsReciever = GlfwReceiver<(f64, WindowEvent)>;
@@ -126,4 +144,5 @@ pub struct WindowContext {
     pub window: glfw::PWindow,
     pub glfw: glfw::Glfw,
     pub events_reciever: EventsReciever,
+    pub metadata: WindowMetadata,
 }
