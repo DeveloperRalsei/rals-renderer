@@ -11,95 +11,109 @@ const VERTEX_SHADER_PATH: &str = "./resources/shaders/default.vert";
 const FRAGMENT_SHADER_PATH: &str = "./resources/shaders/default.frag";
 
 const RESOLUTION: (u32, u32) = (1366, 768);
-
-#[derive(Default)]
-struct AppContext {
-    speed_multiplier: f32,
-}
+const POV: f32 = 45.0;
 
 fn main() -> anyhow::Result<()> {
     let (width, height) = RESOLUTION;
-    let mut app = match Window::new_fullscreen(
-        width,
-        height,
-        "OpenGL - My first OpenGL App",
-        AppContext::default(),
-    ) {
+    let mut app = match Window::new_fullscreen(width, height, "OpenGL - My first OpenGL App", 0) {
         Ok(app) => app,
         Err(err) => panic!("\x1b[31mError\x1b[0m: {err}"),
     };
 
     app.config(|_| unsafe {
         gl::ClearColor(0.1, 0.1, 0.1, 1.);
+        gl::Enable(gl::DEPTH_TEST);
     });
 
+    // WARN: Got this from ai (Im lazy to write all myself)
     let buf_data: [f32; _] = [
-        // Vertecies(2) | Colors(3) | UV(2) = Stride(7)
-        -0.5, 0.5, /*  */ 1.0, 0.0, 0.0, /* */ 0.0, 1.0, // top left, red
-        -0.5, -0.5, /* */ 0.0, 1.0, 0.0, /* */ 0.0, 0.0, // bottom left, green
-        0.5, 0.5, /*   */ 0.0, 0.0, 1.0, /* */ 1.0, 1.0, // top right, blue,
-        0.5, -0.5, /*  */ 1.0, 1.0, 0.0, /* */ 1.0, 0.0, // bottom right, yellow
+        // front (z = +0.5)
+        -0.5, -0.5, 0.5, 0.0, 0.0, //
+        0.5, -0.5, 0.5, 1.0, 0.0, //
+        0.5, 0.5, 0.5, 1.0, 1.0, //
+        -0.5, 0.5, 0.5, 0.0, 1.0, //
+        //
+        // back (z = -0.5)
+        0.5, -0.5, -0.5, 0.0, 0.0, //
+        -0.5, -0.5, -0.5, 1.0, 0.0, //
+        -0.5, 0.5, -0.5, 1.0, 1.0, //
+        0.5, 0.5, -0.5, 0.0, 1.0, //
+        // left (x = -0.5)
+        -0.5, -0.5, -0.5, 0.0, 0.0, //
+        -0.5, -0.5, 0.5, 1.0, 0.0, //
+        -0.5, 0.5, 0.5, 1.0, 1.0, //
+        -0.5, 0.5, -0.5, 0.0, 1.0, //
+        //
+        // right (x = +0.5)
+        0.5, -0.5, 0.5, 0.0, 0.0, //
+        0.5, -0.5, -0.5, 1.0, 0.0, //
+        0.5, 0.5, -0.5, 1.0, 1.0, //
+        0.5, 0.5, 0.5, 0.0, 1.0, //
+        //
+        // top (y = +0.5)
+        -0.5, 0.5, 0.5, 0.0, 0.0, //
+        0.5, 0.5, 0.5, 1.0, 0.0, //
+        0.5, 0.5, -0.5, 1.0, 1.0, //
+        -0.5, 0.5, -0.5, 0.0, 1.0, //
+        //
+        // bottom (y = -0.5)
+        -0.5, -0.5, -0.5, 0.0, 0.0, //
+        0.5, -0.5, -0.5, 1.0, 0.0, //
+        0.5, -0.5, 0.5, 1.0, 1.0, //
+        -0.5, -0.5, 0.5, 0.0, 1.0, //
     ];
 
-    let indecies = [
-        0, 1, 2, //
-        2, 3, 1, //
+    let indices = [
+        // front
+        0, 1, 2, /* */ 2, 3, 0, // back
+        4, 5, 6, /* */ 6, 7, 4, // left
+        8, 9, 10, /* */ 10, 11, 8, // right
+        12, 13, 14, /* */ 14, 15, 12, // top
+        16, 17, 18, /* */ 18, 19, 16, // bottom
+        20, 21, 22, /* */ 22, 23, 20,
     ];
 
     let container_texture = create_textures(&PathBuf::from("./resources/textures/container.jpg"))?;
-    let awesome_face_texture =
-        create_textures(&PathBuf::from("./resources/textures/awesomeface.png"))?;
 
-    let (_, vao, _) = create_buffers(&buf_data, &indecies);
+    let (_, vao, _) = create_buffers(&buf_data, &indices);
 
     let shader_program = Shader::new(
         &PathBuf::from(VERTEX_SHADER_PATH),
         &PathBuf::from(FRAGMENT_SHADER_PATH),
     )?;
-
-    app.open_window(|ctx, _| unsafe {
-        handle_input(ctx);
-
-        gl::Clear(gl::COLOR_BUFFER_BIT);
-
-        shader_program.r#use();
-        let mut trans = glm::Mat4::identity();
-
-        let time = ctx.glfw.get_time() as f32;
-
-        trans = glm::translate(
-            &trans,
-            &glm::vec3(
-                time.cos() * ctx.values.speed_multiplier,
-                time.sin() * ctx.values.speed_multiplier,
-                0.,
-            ),
-        );
-        trans = glm::rotate(&trans, time, &glm::vec3(0., 0., 1.));
-        trans = glm::scale(&trans, &glm::vec3(1.0, 1., 1.));
-        shader_program.set_mat4(c"trans", trans)?;
-        if ctx.values.speed_multiplier != 2. {
-            ctx.values.speed_multiplier += 0.001;
-        }
-
+    shader_program.r#use();
+    unsafe {
         gl::ActiveTexture(gl::TEXTURE0);
         gl::BindTexture(gl::TEXTURE_2D, container_texture);
-        gl::ActiveTexture(gl::TEXTURE1);
-        gl::BindTexture(gl::TEXTURE_2D, awesome_face_texture);
+    }
 
-        shader_program.set_int(c"u_tex_1", 0)?;
-        shader_program.set_int(c"u_tex_2", 1)?;
+    app.open_window(|ctx, _, _| unsafe {
+        handle_input(ctx);
+        let time = ctx.glfw.get_time() as f32;
+
+        gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
+
+        let mut model = glm::Mat4::identity();
+        let view = glm::translate(&glm::Mat4::identity(), &glm::vec3(0., 0., -3.));
+        let proj = glm::perspective(width as f32 / height as f32, POV.to_radians(), 0.1, 100.);
+
+        model = glm::rotate(&model, time, &glm::vec3(1., 1., 1.));
+
+        shader_program.set_mat4(c"model", model)?;
+        shader_program.set_mat4(c"view", view)?;
+        shader_program.set_mat4(c"proj", proj)?;
 
         gl::BindVertexArray(vao);
-        gl::DrawElements(gl::TRIANGLES, indecies.len() as _, gl::UNSIGNED_INT, null());
-        gl::DrawElements(gl::TRIANGLES, indecies.len() as _, gl::UNSIGNED_INT, null());
+        gl::DrawElements(gl::TRIANGLES, indices.len() as _, gl::UNSIGNED_INT, null());
+        gl::DrawElements(gl::TRIANGLES, indices.len() as _, gl::UNSIGNED_INT, null());
         Ok(())
     });
 
     Ok(())
 }
 
-fn handle_input(ctx: &mut WindowContext<AppContext>) {
+// since the we don't use values contex the value type doesn't matter
+fn handle_input(ctx: &mut WindowContext) {
     use glfw::{Key, WindowEvent};
     for (_, event) in glfw::flush_messages(&ctx.events_reciever) {
         println!("{event:?}");
@@ -149,27 +163,19 @@ fn create_buffers(data: &[f32], indecies_data: &[u32]) -> (GLuint, GLuint, GLuin
 
         gl::VertexAttribPointer(
             0,
-            2,
+            3,
             gl::FLOAT,
             gl::FALSE,
-            (7 * size_of::<f32>()) as i32,
+            (5 * size_of::<f32>()) as i32,
             std::ptr::null(),
         );
         gl::VertexAttribPointer(
             1,
-            3,
-            gl::FLOAT,
-            gl::FALSE,
-            (7 * size_of::<f32>()) as i32,
-            (2 * size_of::<f32>()) as *const _,
-        );
-        gl::VertexAttribPointer(
-            2,
             2,
             gl::FLOAT,
             gl::FALSE,
-            (7 * size_of::<f32>()) as i32,
-            (5 * size_of::<f32>()) as *const _,
+            (5 * size_of::<f32>()) as i32,
+            (3 * size_of::<f32>()) as *const _,
         );
         gl::EnableVertexAttribArray(0);
         gl::EnableVertexAttribArray(1);

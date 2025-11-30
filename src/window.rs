@@ -3,7 +3,9 @@ use std::time::Instant;
 use glfw::{Context, GlfwReceiver, WindowEvent, WindowMode};
 
 pub struct Window<V> {
-    ctx: WindowContext<V>,
+    ctx: WindowContext,
+    /// User defined values that can change on every frame
+    pub values: V,
 }
 
 impl<V> Window<V> {
@@ -27,18 +29,18 @@ impl<V> Window<V> {
                     title: title.to_string(),
                     is_fullscreen: false,
                 },
-                values,
                 window,
                 glfw,
                 events_reciever: events_rec,
             },
+            values,
         })
     }
 
     /// Use after initizalize a window
     pub fn config<T, F>(&mut self, config_cb: F) -> T
     where
-        F: Fn(&mut WindowContext<V>) -> T,
+        F: Fn(&mut WindowContext) -> T,
     {
         config_cb(&mut self.ctx)
     }
@@ -71,11 +73,11 @@ impl<V> Window<V> {
                     title: title.to_string(),
                     is_fullscreen: true,
                 },
-                values,
                 window,
                 glfw,
                 events_reciever: events_rec,
             },
+            values,
         })
     }
 
@@ -109,7 +111,7 @@ impl<V> Window<V> {
 
     pub fn open_window<F>(&mut self, draw_cb: F)
     where
-        F: Fn(&mut WindowContext<V>, f32) -> anyhow::Result<()>,
+        F: Fn(&mut WindowContext, f32, &mut V) -> anyhow::Result<()>,
     {
         let mut last_frame = Instant::now();
         while !self.ctx.window.should_close() {
@@ -119,7 +121,7 @@ impl<V> Window<V> {
             self.ctx.window.swap_buffers();
             self.ctx.glfw.poll_events();
 
-            if let Err(err) = draw_cb(&mut self.ctx, delta) {
+            if let Err(err) = draw_cb(&mut self.ctx, delta, &mut self.values) {
                 panic!("{err}")
             };
         }
@@ -127,7 +129,7 @@ impl<V> Window<V> {
 
     pub fn close_window<F>(&mut self, clear_cb: F)
     where
-        F: Fn(&mut WindowContext<V>),
+        F: Fn(&mut WindowContext),
     {
         clear_cb(&mut self.ctx);
         self.ctx.window.set_should_close(true);
@@ -142,11 +144,9 @@ pub struct WindowMetadata {
 }
 
 type EventsReciever = GlfwReceiver<(f64, WindowEvent)>;
-pub struct WindowContext<V> {
+pub struct WindowContext {
     pub window: glfw::PWindow,
     pub glfw: glfw::Glfw,
     pub events_reciever: EventsReciever,
     pub metadata: WindowMetadata,
-    /// User defined values that can change on every frame
-    pub values: V,
 }
