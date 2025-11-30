@@ -2,12 +2,12 @@ use std::time::Instant;
 
 use glfw::{Context, GlfwReceiver, WindowEvent, WindowMode};
 
-pub struct Window {
-    pub ctx: WindowContext,
+pub struct Window<V> {
+    ctx: WindowContext<V>,
 }
 
-impl Window {
-    pub fn new(width: u32, height: u32, title: &str) -> anyhow::Result<Self> {
+impl<V> Window<V> {
+    pub fn new(width: u32, height: u32, title: &str, values: V) -> anyhow::Result<Self> {
         let mut glfw = glfw::init_no_callbacks()?;
         let (mut window, events_rec) = glfw
             .create_window(width, height, title, WindowMode::Windowed)
@@ -27,6 +27,7 @@ impl Window {
                     title: title.to_string(),
                     is_fullscreen: false,
                 },
+                values,
                 window,
                 glfw,
                 events_reciever: events_rec,
@@ -37,12 +38,12 @@ impl Window {
     /// Use after initizalize a window
     pub fn config<T, F>(&mut self, config_cb: F) -> T
     where
-        F: Fn(&mut WindowContext) -> T,
+        F: Fn(&mut WindowContext<V>) -> T,
     {
         config_cb(&mut self.ctx)
     }
 
-    pub fn new_fullscreen(width: u32, height: u32, title: &str) -> anyhow::Result<Self> {
+    pub fn new_fullscreen(width: u32, height: u32, title: &str, values: V) -> anyhow::Result<Self> {
         let mut glfw = glfw::init_no_callbacks()?;
         let (mut window, events_rec) = glfw
             .clone()
@@ -70,6 +71,7 @@ impl Window {
                     title: title.to_string(),
                     is_fullscreen: true,
                 },
+                values,
                 window,
                 glfw,
                 events_reciever: events_rec,
@@ -107,7 +109,7 @@ impl Window {
 
     pub fn open_window<F>(&mut self, draw_cb: F)
     where
-        F: Fn(&mut WindowContext, f32) -> anyhow::Result<()>,
+        F: Fn(&mut WindowContext<V>, f32) -> anyhow::Result<()>,
     {
         let mut last_frame = Instant::now();
         while !self.ctx.window.should_close() {
@@ -125,7 +127,7 @@ impl Window {
 
     pub fn close_window<F>(&mut self, clear_cb: F)
     where
-        F: Fn(&mut WindowContext),
+        F: Fn(&mut WindowContext<V>),
     {
         clear_cb(&mut self.ctx);
         self.ctx.window.set_should_close(true);
@@ -140,9 +142,11 @@ pub struct WindowMetadata {
 }
 
 type EventsReciever = GlfwReceiver<(f64, WindowEvent)>;
-pub struct WindowContext {
+pub struct WindowContext<V> {
     pub window: glfw::PWindow,
     pub glfw: glfw::Glfw,
     pub events_reciever: EventsReciever,
     pub metadata: WindowMetadata,
+    /// User defined values that can change on every frame
+    pub values: V,
 }

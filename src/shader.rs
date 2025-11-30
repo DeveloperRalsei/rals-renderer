@@ -1,4 +1,5 @@
 use gl::types::*;
+use nalgebra_glm as na;
 use std::{
     ffi::{CStr, CString},
     fs,
@@ -45,6 +46,24 @@ macro_rules! set_uniform {
 
             if location_id >= 0 {
                 $uniform_fn(location_id, $($value),*);
+                Ok(())
+            } else {
+                Err(UniformBindingError(format!(
+                    "undifined location {:?}",
+                    $location
+                )))
+            }
+        }
+    };
+}
+
+macro_rules! set_uniform_mat {
+    ($uniform_fn:expr, $program_id: expr, $location:expr, $value:expr) => {
+        unsafe {
+            let location_id = gl::GetUniformLocation($program_id, $location.as_ptr());
+
+            if location_id >= 0 {
+                $uniform_fn(location_id, 1, gl::FALSE, $value.as_ptr());
                 Ok(())
             } else {
                 Err(UniformBindingError(format!(
@@ -133,6 +152,10 @@ impl Shader {
     }
     pub fn set_bool(&self, location: &CStr, value: bool) -> Result<(), UniformBindingError> {
         set_uniform!(gl::Uniform1i, self.program_id, location, value as i32)
+    }
+
+    pub fn set_mat4(&self, location: &CStr, value: na::Mat4) -> Result<(), UniformBindingError> {
+        set_uniform_mat!(gl::UniformMatrix4fv, self.program_id, location, value)
     }
 }
 

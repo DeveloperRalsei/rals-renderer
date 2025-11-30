@@ -1,23 +1,40 @@
-extern crate nalgebra_glm as na;
 use std::{
     path::{Path, PathBuf},
     ptr::null,
 };
 
 use gl::types::*;
+use nalgebra_glm as glm;
 use opengl_app::{Shader, Window, WindowContext};
 
 const VERTEX_SHADER_PATH: &str = "./resources/shaders/default.vert";
 const FRAGMENT_SHADER_PATH: &str = "./resources/shaders/default.frag";
 
+const RESOLUTION: (u32, u32) = (1366, 768);
+
+#[derive(Default)]
+struct AppContext {
+    speed_multiplier: f32,
+}
+
 fn main() -> anyhow::Result<()> {
-    let mut app = match Window::new_fullscreen(1366, 768, "OpenGL - My first OpenGL App") {
+    let (width, height) = RESOLUTION;
+    let mut app = match Window::new_fullscreen(
+        width,
+        height,
+        "OpenGL - My first OpenGL App",
+        AppContext::default(),
+    ) {
         Ok(app) => app,
         Err(err) => panic!("\x1b[31mError\x1b[0m: {err}"),
     };
 
+    app.config(|_| unsafe {
+        gl::ClearColor(0.1, 0.1, 0.1, 1.);
+    });
+
     let buf_data: [f32; _] = [
-        // Vectecies(2) | Colors(3) | UV(2) = Stride(7)
+        // Vertecies(2) | Colors(3) | UV(2) = Stride(7)
         -0.5, 0.5, /*  */ 1.0, 0.0, 0.0, /* */ 0.0, 1.0, // top left, red
         -0.5, -0.5, /* */ 0.0, 1.0, 0.0, /* */ 0.0, 0.0, // bottom left, green
         0.5, 0.5, /*   */ 0.0, 0.0, 1.0, /* */ 1.0, 1.0, // top right, blue,
@@ -46,6 +63,24 @@ fn main() -> anyhow::Result<()> {
         gl::Clear(gl::COLOR_BUFFER_BIT);
 
         shader_program.r#use();
+        let mut trans = glm::Mat4::identity();
+
+        let time = ctx.glfw.get_time() as f32;
+
+        trans = glm::translate(
+            &trans,
+            &glm::vec3(
+                time.cos() * ctx.values.speed_multiplier,
+                time.sin() * ctx.values.speed_multiplier,
+                0.,
+            ),
+        );
+        trans = glm::rotate(&trans, time, &glm::vec3(0., 0., 1.));
+        trans = glm::scale(&trans, &glm::vec3(1.0, 1., 1.));
+        shader_program.set_mat4(c"trans", trans)?;
+        if ctx.values.speed_multiplier != 2. {
+            ctx.values.speed_multiplier += 0.001;
+        }
 
         gl::ActiveTexture(gl::TEXTURE0);
         gl::BindTexture(gl::TEXTURE_2D, container_texture);
@@ -57,13 +92,14 @@ fn main() -> anyhow::Result<()> {
 
         gl::BindVertexArray(vao);
         gl::DrawElements(gl::TRIANGLES, indecies.len() as _, gl::UNSIGNED_INT, null());
+        gl::DrawElements(gl::TRIANGLES, indecies.len() as _, gl::UNSIGNED_INT, null());
         Ok(())
     });
 
     Ok(())
 }
 
-fn handle_input(ctx: &mut WindowContext) {
+fn handle_input(ctx: &mut WindowContext<AppContext>) {
     use glfw::{Key, WindowEvent};
     for (_, event) in glfw::flush_messages(&ctx.events_reciever) {
         println!("{event:?}");
