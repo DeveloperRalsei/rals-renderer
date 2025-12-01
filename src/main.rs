@@ -5,35 +5,17 @@ use std::{
 
 use gl::types::*;
 use nalgebra_glm as glm;
-use opengl_app::{Shader, Window, WindowContext};
+use opengl_app::{Camera, Shader, Window, WindowContext};
 
 const VERTEX_SHADER_PATH: &str = "./resources/shaders/default.vert";
 const FRAGMENT_SHADER_PATH: &str = "./resources/shaders/default.frag";
 const RESOLUTION: (u32, u32) = (1366, 768);
 
-#[derive(Default, Debug)]
-struct Camera {
-    pos: glm::Vec3,
-    front: glm::Vec3,
-    up: glm::Vec3,
-    target: glm::Vec3,
-    direction: glm::Vec3,
-    right: glm::Vec3,
-    speed: f32,
-    sensitivity: f32,
-    pitch: f32,
-    yaw: f32,
-    roll: f32,
-    first_mouse: bool,
-    fov: f32,
-    last_x: f32,
-    last_y: f32,
-    zoomed: bool,
-}
-
-#[derive(Default)]
 struct AppContext {
     camera: Camera,
+    last_x: f32,
+    last_y: f32,
+    first_mouse: bool,
 }
 
 fn main() -> anyhow::Result<()> {
@@ -42,28 +24,18 @@ fn main() -> anyhow::Result<()> {
         width,
         height,
         "OpenGL - My first OpenGL App",
-        AppContext::default(),
+        AppContext {
+            camera: Camera::new(glm::vec3(0., 0., 3.), 0.1, 50., 5.),
+            last_x: width as f32 / 2.,
+            last_y: height as f32 / 2.,
+            first_mouse: true,
+        },
     ) {
         Ok(app) => app,
         Err(err) => panic!("\x1b[31mError\x1b[0m: {err}"),
     };
 
-    app.config(|window_ctx, v_ctx| unsafe {
-        let camera = &mut v_ctx.camera;
-
-        camera.pos = glm::vec3(0., 0., 3.);
-        camera.target = glm::vec3(0., 0., 0.); // scene origin
-        camera.direction = glm::normalize(&(camera.pos - camera.target));
-        camera.right = glm::normalize(&glm::cross(&glm::vec3(0., 1., 0.), &camera.direction));
-        camera.up = glm::vec3(0., 1., 0.);
-        camera.front = glm::vec3(0., 0., -1.);
-        camera.speed = 7.0;
-        camera.sensitivity = 0.1;
-        camera.yaw = -90.;
-        camera.first_mouse = true;
-
-        camera.fov = 80.;
-
+    app.config(|window_ctx, _| unsafe {
         window_ctx
             .window
             .set_cursor_pos(width as f64 / 2., height as f64 / 2.);
@@ -77,9 +49,9 @@ fn main() -> anyhow::Result<()> {
 
     let cube_positions = [
         glm::vec3(0.0, 0.0, 0.0),
-        glm::vec3(2.0, 5.0, -15.0),
+        glm::vec3(2.0, 5.0, -5.0),
         glm::vec3(-1.5, -2.2, -2.5),
-        glm::vec3(-3.8, -2.0, -12.3),
+        glm::vec3(-3.8, -2.0, -2.3),
         glm::vec3(2.4, -0.4, -3.5),
         glm::vec3(-1.7, 3.0, -7.5),
         glm::vec3(1.3, -2.0, -2.5),
@@ -128,9 +100,9 @@ fn main() -> anyhow::Result<()> {
     ];
 
     let indices = [
-        0, 1, 2, /* */ 2, 3, 0, // front
-        4, 5, 6, /* */ 6, 7, 4, // back
-        8, 9, 10, /* */ 10, 11, 8, // left
+        0, 1, 2, /*    */ 2, 3, 0, // front
+        4, 5, 6, /*    */ 6, 7, 4, // back
+        8, 9, 10, /*   */ 10, 11, 8, // left
         12, 13, 14, /* */ 14, 15, 12, // right
         16, 17, 18, /* */ 18, 19, 16, // top
         20, 21, 22, /* */ 22, 23, 20, // bottom
@@ -148,6 +120,7 @@ fn main() -> anyhow::Result<()> {
     unsafe {
         gl::ActiveTexture(gl::TEXTURE0);
         gl::BindTexture(gl::TEXTURE_2D, container_texture);
+        gl::BindVertexArray(vao);
     }
 
     app.open_window(|ctx, v_ctx| unsafe {
@@ -158,12 +131,7 @@ fn main() -> anyhow::Result<()> {
 
         // Global model matrix for every object in the scene
         let model = glm::Mat4::identity();
-        let view = glm::look_at(
-            &v_ctx.camera.pos,
-            &(v_ctx.camera.pos + v_ctx.camera.front),
-            &v_ctx.camera.up,
-        );
-
+        let view = v_ctx.camera.get_view_matrix();
         let proj = glm::perspective(
             width as f32 / height as f32,
             if v_ctx.camera.zoomed {
@@ -172,14 +140,12 @@ fn main() -> anyhow::Result<()> {
                 v_ctx.camera.fov.to_radians()
             },
             0.1,
-            100.0,
+            100.,
         );
 
         shader_program.set_mat4(c"model", model)?;
         shader_program.set_mat4(c"view", view)?;
         shader_program.set_mat4(c"proj", proj)?;
-
-        gl::BindVertexArray(vao);
 
         for (i, cube_pos) in cube_positions.iter().enumerate() {
             // A model matrix for a single cube
@@ -201,25 +167,18 @@ fn main() -> anyhow::Result<()> {
 // since the we don't use values contex the value type doesn't matter
 fn handle_input(window_ctx: &mut WindowContext, values_ctx: &mut AppContext) {
     use glfw::{Action, Key, MouseButton, WindowEvent};
-    let camera = &mut values_ctx.camera;
-    let old_fov = camera.fov;
 
-    process_mouse_inputs(camera, window_ctx);
-    process_camera_inputs(camera, window_ctx);
+    process_camera_keyboard_inputs(values_ctx, window_ctx);
+    process_camera_mouse_inputs(window_ctx.window.get_cursor_pos(), values_ctx);
+
+    let camera = &mut values_ctx.camera;
 
     for (_, event) in glfw::flush_messages(&window_ctx.events_reciever) {
         match event {
             WindowEvent::Key(Key::Escape | Key::Q, _, _, _) => {
                 window_ctx.window.set_should_close(true);
             }
-            WindowEvent::Key(Key::F11, _, _, _) => {
-                if window_ctx.metadata.is_fullscreen {
-                    window_ctx.window.iconify();
-                } else {
-                    window_ctx.window.maximize();
-                }
-                window_ctx.metadata.is_fullscreen = !window_ctx.metadata.is_fullscreen;
-            }
+            WindowEvent::Key(Key::R, _, _, _) => camera.position = glm::vec3(0., 0., 0.),
             WindowEvent::MouseButton(MouseButton::Button2, action, _) => {
                 if let Action::Press = action {
                     camera.zoomed = true
@@ -232,56 +191,50 @@ fn handle_input(window_ctx: &mut WindowContext, values_ctx: &mut AppContext) {
         }
     }
 }
+fn process_camera_keyboard_inputs(values_ctx: &mut AppContext, window_ctx: &mut WindowContext) {
+    let window = &window_ctx.window;
+    let delta = window_ctx.delta;
+    let camera = &mut values_ctx.camera;
 
-fn process_mouse_inputs(camera: &mut Camera, window_ctx: &WindowContext) {
-    let (m_xpos, m_ypos) = window_ctx.window.get_cursor_pos();
-
-    if camera.first_mouse {
-        camera.last_x = m_xpos as f32;
-        camera.last_y = m_ypos as f32;
-        camera.first_mouse = false;
+    use glfw::{Action, Key};
+    use opengl_app::CameraMovementDirection::*;
+    if let Action::Press = window.get_key(Key::W) {
+        camera.process_keyboard(Forward, delta);
     }
-
-    let xoffset = (m_xpos as f32 - camera.last_x) * camera.sensitivity;
-    let yoffset = (camera.last_y - m_ypos as f32) * camera.sensitivity;
-
-    camera.last_x = m_xpos as f32;
-    camera.last_y = m_ypos as f32;
-
-    camera.yaw += xoffset;
-    camera.pitch += yoffset;
-
-    // pitch clamp
-    camera.pitch = camera.pitch.clamp(-89.0, 89.0);
-
-    // yön vektörü güncelle
-    let dir = glm::vec3(
-        camera.yaw.to_radians().cos() * camera.pitch.to_radians().cos(),
-        camera.pitch.to_radians().sin(),
-        camera.yaw.to_radians().sin() * camera.pitch.to_radians().cos(),
-    );
-    camera.front = glm::normalize(&dir);
+    if let Action::Press = window.get_key(Key::S) {
+        camera.process_keyboard(Backward, delta);
+    }
+    if let Action::Press = window.get_key(Key::A) {
+        camera.process_keyboard(Left, delta);
+    }
+    if let Action::Press = window.get_key(Key::D) {
+        camera.process_keyboard(Right, delta);
+    }
+    if let Action::Press = window.get_key(Key::Space) {
+        camera.process_keyboard(Up, delta);
+    }
+    if let Action::Press = window.get_key(Key::LeftShift) {
+        camera.process_keyboard(Down, delta);
+    }
 }
 
-/// THIS IS DISGUSTING
-fn process_camera_inputs(camera: &mut Camera, window_ctx: &WindowContext) {
-    use glfw::{Action, Key};
-    let window = &window_ctx.window;
+fn process_camera_mouse_inputs((xpos, ypos): (f64, f64), values_ctx: &mut AppContext) {
+    let camera = &mut values_ctx.camera;
+    let (xpos, ypos) = (xpos as f32, ypos as f32);
 
-    let cam_speed = camera.speed * window_ctx.delta;
-    if let Action::Press = window.get_key(Key::W) {
-        camera.pos += cam_speed * camera.front;
-    } else if let Action::Press = window.get_key(Key::S) {
-        camera.pos -= cam_speed * camera.front;
-    } else if let Action::Press = window.get_key(Key::A) {
-        camera.pos -= glm::normalize(&glm::cross(&camera.front, &camera.up)) * cam_speed;
-    } else if let Action::Press = window.get_key(Key::D) {
-        camera.pos += glm::normalize(&glm::cross(&camera.front, &camera.up)) * cam_speed;
-    } else if let Action::Press = window.get_key(Key::Space) {
-        camera.pos.y += cam_speed;
-    } else if let Action::Press = window.get_key(Key::LeftShift) {
-        camera.pos.y -= cam_speed;
+    if values_ctx.first_mouse {
+        values_ctx.last_x = xpos;
+        values_ctx.last_y = ypos;
+        values_ctx.first_mouse = false
     }
+
+    let xoffset = xpos - values_ctx.last_x;
+    let yoffset = values_ctx.last_y - ypos;
+
+    values_ctx.last_x = xpos;
+    values_ctx.last_y = ypos;
+
+    camera.process_mouse_movement(xoffset, yoffset);
 }
 
 fn create_buffers(data: &[f32], indecies_data: &[u32]) -> (GLuint, GLuint, GLuint) {
