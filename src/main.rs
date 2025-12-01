@@ -111,6 +111,7 @@ fn main() -> anyhow::Result<()> {
     let container_texture = create_textures(&PathBuf::from("./resources/textures/container.jpg"))?;
 
     let (_, vao, _) = create_buffers(&buf_data, &indices);
+    let (grid_vao, grid_ver_count) = grid_vao(10, 1.);
 
     let shader_program = Shader::new(
         &PathBuf::from(VERTEX_SHADER_PATH),
@@ -120,7 +121,6 @@ fn main() -> anyhow::Result<()> {
     unsafe {
         gl::ActiveTexture(gl::TEXTURE0);
         gl::BindTexture(gl::TEXTURE_2D, container_texture);
-        gl::BindVertexArray(vao);
     }
 
     app.open_window(|ctx, v_ctx| unsafe {
@@ -128,6 +128,7 @@ fn main() -> anyhow::Result<()> {
         let time = ctx.glfw.get_time() as f32 * 2.;
 
         gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
+        gl::BindVertexArray(vao);
 
         // Global model matrix for every object in the scene
         let model = glm::Mat4::identity();
@@ -158,6 +159,9 @@ fn main() -> anyhow::Result<()> {
             shader_program.set_mat4(c"model", model)?;
             gl::DrawElements(gl::TRIANGLES, indices.len() as _, gl::UNSIGNED_INT, null());
         }
+        gl::BindVertexArray(grid_vao);
+        shader_program.set_mat4(c"model", glm::Mat4::identity())?;
+        gl::DrawArrays(gl::LINES, 0, grid_ver_count);
         Ok(())
     });
 
@@ -316,5 +320,56 @@ fn create_textures(path: &Path) -> Result<GLuint, image::ImageError> {
         gl::GenerateMipmap(gl::TEXTURE_2D);
 
         Ok(texture)
+    }
+}
+
+fn grid_vao(size: i32, spacing: f32) -> (GLuint, i32) {
+    let mut vertices: Vec<f32> = Vec::new();
+
+    for i in -size..=size {
+        let x = i as f32 * spacing;
+        let z = i as f32 * spacing;
+
+        // yatay çizgi
+        vertices.extend_from_slice(&[-size as f32 * spacing, 0.0, z]);
+        vertices.extend_from_slice(&[size as f32 * spacing, 0.0, z]);
+
+        // dikey çizgi
+        vertices.extend_from_slice(&[x, 0.0, -size as f32 * spacing]);
+        vertices.extend_from_slice(&[x, 0.0, size as f32 * spacing]);
+    }
+
+    let vertex_count = (vertices.len() / 3) as i32;
+
+    unsafe {
+        let mut vao: GLuint = 0;
+        let mut vbo: GLuint = 0;
+
+        gl::CreateVertexArrays(1, &mut vao);
+        gl::CreateBuffers(1, &mut vbo);
+
+        gl::BindVertexArray(vao);
+
+        gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
+        gl::BufferData(
+            gl::ARRAY_BUFFER,
+            (vertices.len() * std::mem::size_of::<f32>()) as _,
+            vertices.as_ptr() as _,
+            gl::STATIC_DRAW,
+        );
+
+        gl::EnableVertexAttribArray(0);
+        gl::VertexAttribPointer(
+            0,
+            3,
+            gl::FLOAT,
+            gl::FALSE,
+            (3 * std::mem::size_of::<f32>()) as _,
+            std::ptr::null(),
+        );
+
+        gl::BindVertexArray(0);
+
+        (vao, vertex_count)
     }
 }
