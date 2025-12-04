@@ -1,10 +1,7 @@
-use std::{
-    path::{Path, PathBuf},
-    ptr::null,
-};
+use std::path::{Path, PathBuf};
 
 use gl::types::*;
-use nalgebra_glm as glm;
+use nalgebra_glm::{self as glm};
 use opengl_renderer_engine::{
     Camera, Mesh, Shader, Shape, SolidColor, ViewType, Window, WindowContext,
 };
@@ -124,14 +121,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         gl::BindTexture(gl::TEXTURE_2D, container_texture);
     }
 
-    let my_triangle = Mesh::new(
-        Shape::Triangle.into_geometry(),
-        SolidColor::Red.into_material(),
-    );
+    let my_cube = Mesh::new(Shape::Cube.into_geometry(), SolidColor::Red.into_material());
 
     app.open_window(|ctx, v_ctx| unsafe {
         handle_input(ctx, v_ctx);
-        let time = ctx.glfw.get_time() as f32 * 2.;
+        let _time = ctx.glfw.get_time() as f32 * 2.;
 
         gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
         gl::BindVertexArray(vao);
@@ -139,30 +133,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Global model matrix for every object in the scene
         let model = glm::Mat4::identity();
         let view = v_ctx.camera.get_view_matrix();
-        let proj =
-            v_ctx
-                .camera
-                .get_proj_matrix(ViewType::Perpective3D, width as _, height as _, 2., 100.);
+        let proj = v_ctx.camera.get_proj_matrix(
+            ViewType::Perpective3D,
+            width as _,
+            height as _,
+            0.1,
+            100.,
+        );
         shader_program.set_mat4(c"model", model)?;
         shader_program.set_mat4(c"view", view)?;
         shader_program.set_mat4(c"proj", proj)?;
 
-        for (i, cube_pos) in cube_positions.iter().enumerate() {
-            // A model matrix for a single cube
-            // Not for every item in the scene
-            let mut model = glm::Mat4::identity();
-            model = glm::translate(&model, cube_pos);
-            let angle = 20_f32 * i as f32;
-            model = glm::rotate(&model, angle.to_radians(), &glm::vec3(1.0, 0.3, 0.5));
-            model = glm::rotate(&model, time, &glm::vec3(1., 1., 1.));
-            shader_program.set_mat4(c"model", model)?;
-            gl::DrawElements(gl::TRIANGLES, indices.len() as _, gl::UNSIGNED_INT, null());
-        }
         gl::BindVertexArray(grid_vao);
         shader_program.set_mat4(c"model", glm::Mat4::identity())?;
         gl::DrawArrays(gl::LINES, 0, grid_ver_count);
 
-        my_triangle.draw();
+        my_cube.draw();
+
         Ok(())
     });
 
@@ -204,22 +191,22 @@ fn process_camera_keyboard_inputs(values_ctx: &mut AppContext, window_ctx: &mut 
     use glfw::{Action, Key};
     use opengl_renderer_engine::CameraAction::*;
     if let Action::Press = window.get_key(Key::W) {
-        camera.process_keyboard(Forward, delta);
+        camera.process_action(Forward, delta);
     }
     if let Action::Press = window.get_key(Key::S) {
-        camera.process_keyboard(Backward, delta);
+        camera.process_action(Backward, delta);
     }
     if let Action::Press = window.get_key(Key::A) {
-        camera.process_keyboard(Left, delta);
+        camera.process_action(Left, delta);
     }
     if let Action::Press = window.get_key(Key::D) {
-        camera.process_keyboard(Right, delta);
+        camera.process_action(Right, delta);
     }
     if let Action::Press = window.get_key(Key::Space) {
-        camera.process_keyboard(Up, delta);
+        camera.process_action(Up, delta);
     }
     if let Action::Press = window.get_key(Key::LeftShift) {
-        camera.process_keyboard(Down, delta);
+        camera.process_action(Down, delta);
     }
 }
 

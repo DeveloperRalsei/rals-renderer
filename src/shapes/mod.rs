@@ -1,5 +1,6 @@
 use crate::{DrawType, Geometry};
 
+mod cube;
 mod triangle;
 
 pub enum Shape {
@@ -21,6 +22,7 @@ impl Shape {
                 Some(&triangle::INDICES),
                 DrawType::Triangles,
             ),
+            S::Cube => Geometry::new(cube::DATA, Some(&cube::INDICES), DrawType::Triangles),
             _ => todo!(),
         }
     }

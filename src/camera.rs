@@ -70,7 +70,7 @@ impl Camera {
         far: f32,
     ) -> glm::Mat4 {
         let fov = if self.zoomed {
-            (self.fov - 20.).to_radians()
+            (self.fov - 40.).to_radians()
         } else {
             self.fov.to_radians()
         };
@@ -80,7 +80,7 @@ impl Camera {
         }
     }
 
-    pub fn process_keyboard(&mut self, movement: CameraAction, delta_time: f32) {
+    pub fn process_action(&mut self, movement: CameraAction, delta_time: f32) {
         use CameraAction::*;
 
         let velocity = self.movement_speed * delta_time;
