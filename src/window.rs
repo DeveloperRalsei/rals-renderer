@@ -1,5 +1,17 @@
 use glfw::{Context, GlfwReceiver, WindowEvent, WindowMode};
 
+#[derive(Debug)]
+pub struct WindowCreationError<'a>(&'a str);
+impl std::error::Error for WindowCreationError<'_> {}
+impl std::fmt::Display for WindowCreationError<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+pub type Resolution = (u32, u32);
+pub type DrawError = Box<dyn std::error::Error>;
+
 pub struct Window<V> {
     ctx: WindowContext,
     /// User defined values that can change on every frame
@@ -7,11 +19,11 @@ pub struct Window<V> {
 }
 
 impl<V> Window<V> {
-    pub fn new(width: u32, height: u32, title: &str, values: V) -> anyhow::Result<Self> {
+    pub fn new(width: u32, height: u32, title: &str, values: V) -> Result<Self, glfw::InitError> {
         let mut glfw = glfw::init_no_callbacks()?;
         let (mut window, events_rec) = glfw
             .create_window(width, height, title, WindowMode::Windowed)
-            .expect("Failed to create window");
+            .expect("Failed to create window: create_window returned `None`");
 
         window.make_current();
 
@@ -36,7 +48,7 @@ impl<V> Window<V> {
         })
     }
 
-    /// Use after initizalize a window
+    /// Use this after initialize a window
     pub fn config<F>(&mut self, config_cb: F)
     where
         F: Fn(&mut WindowContext, &mut V),
@@ -44,7 +56,12 @@ impl<V> Window<V> {
         config_cb(&mut self.ctx, &mut self.values)
     }
 
-    pub fn new_fullscreen(width: u32, height: u32, title: &str, values: V) -> anyhow::Result<Self> {
+    pub fn new_fullscreen(
+        width: u32,
+        height: u32,
+        title: &str,
+        values: V,
+    ) -> Result<Self, glfw::InitError> {
         let mut glfw = glfw::init_no_callbacks()?;
         let (mut window, events_rec) = glfw
             .clone()
@@ -109,9 +126,9 @@ impl<V> Window<V> {
             .window_hint(WindowHint::OpenGlProfile(OpenGlProfileHint::Core));
     }
 
-    pub fn open_window<F>(&mut self, draw_cb: F)
+    pub fn open_window<F, T>(&mut self, mut draw_cb: F)
     where
-        F: Fn(&mut WindowContext, &mut V) -> anyhow::Result<()>,
+        F: FnMut(&mut WindowContext, &mut V) -> Result<T, DrawError>,
     {
         let mut last_frame = self.ctx.glfw.get_time() as f32;
         while !self.ctx.window.should_close() {
@@ -129,9 +146,9 @@ impl<V> Window<V> {
         }
     }
 
-    pub fn close_window<F>(&mut self, clear_cb: F)
+    pub fn close_window<F>(&mut self, mut clear_cb: F)
     where
-        F: Fn(&mut WindowContext),
+        F: FnMut(&mut WindowContext),
     {
         clear_cb(&mut self.ctx);
         self.ctx.window.set_should_close(true);

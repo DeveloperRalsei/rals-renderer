@@ -1,10 +1,9 @@
 [package]
-name = "opengl_app"
+name = "opengl_renderer_engine"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-anyhow = "1.0.100"
 gl = "0.14.0"
 glfw = { version = "0.60.0", features = ["all"] }
 image = "0.25.9"

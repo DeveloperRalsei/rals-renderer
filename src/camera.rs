@@ -1,12 +1,17 @@
 use nalgebra_glm as glm;
 
-pub enum CameraMovementDirection {
+pub enum CameraAction {
     Forward,
     Backward,
     Left,
     Right,
     Up,
     Down,
+}
+
+pub enum ViewType {
+    Perpective3D,
+    Orthographic2D,
 }
 
 #[derive(Debug)]
@@ -56,30 +61,45 @@ impl Camera {
         glm::look_at(&self.position, &(self.position + self.front), &self.up)
     }
 
-    pub fn process_keyboard(
-        &mut self,
-        movement_direction: CameraMovementDirection,
-        delta_time: f32,
-    ) {
-        use CameraMovementDirection::*;
+    pub fn get_proj_matrix(
+        &self,
+        r#type: ViewType,
+        width: f32,
+        height: f32,
+        near: f32,
+        far: f32,
+    ) -> glm::Mat4 {
+        let fov = if self.zoomed {
+            (self.fov - 20.).to_radians()
+        } else {
+            self.fov.to_radians()
+        };
+        match r#type {
+            ViewType::Perpective3D => glm::perspective(width / height, fov, near, far),
+            ViewType::Orthographic2D => glm::ortho(0., width, 0., height, near, far),
+        }
+    }
+
+    pub fn process_keyboard(&mut self, movement: CameraAction, delta_time: f32) {
+        use CameraAction::*;
 
         let velocity = self.movement_speed * delta_time;
-        if let Forward = movement_direction {
+        if let Forward = movement {
             self.position += self.front * velocity
         }
-        if let Backward = movement_direction {
+        if let Backward = movement {
             self.position -= self.front * velocity
         }
-        if let Left = movement_direction {
+        if let Left = movement {
             self.position += self.right * velocity
         }
-        if let Right = movement_direction {
+        if let Right = movement {
             self.position -= self.right * velocity
         }
-        if let Up = movement_direction {
+        if let Up = movement {
             self.position.y += velocity;
         }
-        if let Down = movement_direction {
+        if let Down = movement {
             self.position.y -= velocity;
         }
     }

@@ -5,7 +5,9 @@ use std::{
 
 use gl::types::*;
 use nalgebra_glm as glm;
-use opengl_app::{Camera, Shader, Window, WindowContext};
+use opengl_renderer_engine::{
+    Camera, Mesh, Shader, Shape, SolidColor, ViewType, Window, WindowContext,
+};
 
 const VERTEX_SHADER_PATH: &str = "./resources/shaders/default.vert";
 const FRAGMENT_SHADER_PATH: &str = "./resources/shaders/default.frag";
@@ -18,14 +20,14 @@ struct AppContext {
     first_mouse: bool,
 }
 
-fn main() -> anyhow::Result<()> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (width, height) = RESOLUTION;
     let mut app = match Window::new_fullscreen(
         width,
         height,
         "OpenGL - My first OpenGL App",
         AppContext {
-            camera: Camera::new(glm::vec3(0., 0., 3.), 0.1, 50., 5.),
+            camera: Camera::new(glm::vec3(0., 0., 3.), 0.1, 50., 10.),
             last_x: width as f32 / 2.,
             last_y: height as f32 / 2.,
             first_mouse: true,
@@ -43,12 +45,10 @@ fn main() -> anyhow::Result<()> {
             .window
             .set_cursor_mode(glfw::CursorMode::Disabled);
 
-        gl::ClearColor(0.1, 0.1, 0.1, 1.);
         gl::Enable(gl::DEPTH_TEST);
     });
 
     let cube_positions = [
-        glm::vec3(0.0, 0.0, 0.0),
         glm::vec3(2.0, 5.0, -5.0),
         glm::vec3(-1.5, -2.2, -2.5),
         glm::vec3(-3.8, -2.0, -2.3),
@@ -111,17 +111,23 @@ fn main() -> anyhow::Result<()> {
     let container_texture = create_textures(&PathBuf::from("./resources/textures/container.jpg"))?;
 
     let (_, vao, _) = create_buffers(&buf_data, &indices);
-    let (grid_vao, grid_ver_count) = grid_vao(10, 1.);
+    let (grid_vao, grid_ver_count) = grid_vao(30, 1.);
 
     let shader_program = Shader::new(
         &PathBuf::from(VERTEX_SHADER_PATH),
         &PathBuf::from(FRAGMENT_SHADER_PATH),
     )?;
+
     shader_program.r#use();
     unsafe {
         gl::ActiveTexture(gl::TEXTURE0);
         gl::BindTexture(gl::TEXTURE_2D, container_texture);
     }
+
+    let my_triangle = Mesh::new(
+        Shape::Triangle.into_geometry(),
+        SolidColor::Red.into_material(),
+    );
 
     app.open_window(|ctx, v_ctx| unsafe {
         handle_input(ctx, v_ctx);
@@ -133,17 +139,10 @@ fn main() -> anyhow::Result<()> {
         // Global model matrix for every object in the scene
         let model = glm::Mat4::identity();
         let view = v_ctx.camera.get_view_matrix();
-        let proj = glm::perspective(
-            width as f32 / height as f32,
-            if v_ctx.camera.zoomed {
-                20f32.to_radians()
-            } else {
-                v_ctx.camera.fov.to_radians()
-            },
-            0.1,
-            100.,
-        );
-
+        let proj =
+            v_ctx
+                .camera
+                .get_proj_matrix(ViewType::Perpective3D, width as _, height as _, 2., 100.);
         shader_program.set_mat4(c"model", model)?;
         shader_program.set_mat4(c"view", view)?;
         shader_program.set_mat4(c"proj", proj)?;
@@ -162,6 +161,8 @@ fn main() -> anyhow::Result<()> {
         gl::BindVertexArray(grid_vao);
         shader_program.set_mat4(c"model", glm::Mat4::identity())?;
         gl::DrawArrays(gl::LINES, 0, grid_ver_count);
+
+        my_triangle.draw();
         Ok(())
     });
 
@@ -201,7 +202,7 @@ fn process_camera_keyboard_inputs(values_ctx: &mut AppContext, window_ctx: &mut 
     let camera = &mut values_ctx.camera;
 
     use glfw::{Action, Key};
-    use opengl_app::CameraMovementDirection::*;
+    use opengl_renderer_engine::CameraAction::*;
     if let Action::Press = window.get_key(Key::W) {
         camera.process_keyboard(Forward, delta);
     }
@@ -324,7 +325,7 @@ fn create_textures(path: &Path) -> Result<GLuint, image::ImageError> {
 }
 
 fn grid_vao(size: i32, spacing: f32) -> (GLuint, i32) {
-    let mut vertices: Vec<f32> = Vec::new();
+    let mut vertices = Vec::new();
 
     for i in -size..=size {
         let x = i as f32 * spacing;
@@ -353,7 +354,7 @@ fn grid_vao(size: i32, spacing: f32) -> (GLuint, i32) {
         gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
         gl::BufferData(
             gl::ARRAY_BUFFER,
-            (vertices.len() * std::mem::size_of::<f32>()) as _,
+            (vertices.len() * size_of::<f32>()) as _,
             vertices.as_ptr() as _,
             gl::STATIC_DRAW,
         );
@@ -364,7 +365,7 @@ fn grid_vao(size: i32, spacing: f32) -> (GLuint, i32) {
             3,
             gl::FLOAT,
             gl::FALSE,
-            (3 * std::mem::size_of::<f32>()) as _,
+            (3 * size_of::<f32>()) as _,
             std::ptr::null(),
         );
 
