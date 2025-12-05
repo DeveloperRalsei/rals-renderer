@@ -1,11 +1,36 @@
+use std::ffi::c_void;
 use std::mem::offset_of;
-use std::os::raw::c_void;
 
 use gl::types::GLuint;
 
 pub trait Vertex: Sized + Copy {
-    fn stride() -> i32;
-    fn attributes(&self);
+    fn layout() -> &'static [VertexAttribute];
+    fn stride() -> i32 {
+        size_of::<Self>() as i32
+    }
+
+    fn attributes(&self) {
+        let layout = Self::layout();
+        for attr in layout {
+            unsafe {
+                gl::EnableVertexAttribArray(attr.location);
+                gl::VertexAttribPointer(
+                    attr.location,
+                    attr.size,
+                    gl::FLOAT,
+                    gl::FALSE,
+                    Self::stride(),
+                    attr.offset as *const c_void,
+                );
+            }
+        }
+    }
+}
+
+pub struct VertexAttribute {
+    pub location: u32,
+    pub size: i32,
+    pub offset: usize,
 }
 
 #[repr(C)]
@@ -23,73 +48,58 @@ pub struct VertexPT {
     pub tex_coords: [f32; 2],
 }
 
-impl Vertex for VertexPNT {
-    fn stride() -> i32 {
-        size_of::<VertexPNT>() as i32
-    }
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct VertexP {
+    position: [f32; 3],
+}
 
-    fn attributes(&self) {
-        unsafe {
-            // position (location = 0)
-            gl::EnableVertexAttribArray(0);
-            gl::VertexAttribPointer(
-                0,
-                3,
-                gl::FLOAT,
-                gl::FALSE,
-                Self::stride(),
-                offset_of!(VertexPNT, position) as *const c_void,
-            );
-            // normal (location = 1)
-            gl::EnableVertexAttribArray(1);
-            gl::VertexAttribPointer(
-                1,
-                3,
-                gl::FLOAT,
-                gl::FALSE,
-                Self::stride(),
-                offset_of!(VertexPNT, normal) as *const c_void,
-            );
-            // texcoords (location = 2)
-            gl::EnableVertexAttribArray(2);
-            gl::VertexAttribPointer(
-                2,
-                2,
-                gl::FLOAT,
-                gl::FALSE,
-                Self::stride(),
-                offset_of!(VertexPNT, tex_coords) as *const c_void,
-            );
-        }
+impl Vertex for VertexPNT {
+    fn layout() -> &'static [VertexAttribute] {
+        &[
+            VertexAttribute {
+                location: 0,
+                size: 3,
+                offset: offset_of!(Self, position),
+            },
+            VertexAttribute {
+                location: 1,
+                size: 3,
+                offset: offset_of!(Self, normal),
+            },
+            VertexAttribute {
+                location: 2,
+                size: 2,
+                offset: offset_of!(Self, tex_coords),
+            },
+        ]
     }
 }
 
 impl Vertex for VertexPT {
-    fn stride() -> i32 {
-        size_of::<VertexPT>() as i32
+    fn layout() -> &'static [VertexAttribute] {
+        &[
+            VertexAttribute {
+                location: 0,
+                size: 3,
+                offset: offset_of!(Self, position),
+            },
+            VertexAttribute {
+                location: 1,
+                size: 2,
+                offset: offset_of!(Self, tex_coords),
+            },
+        ]
     }
+}
 
-    fn attributes(&self) {
-        unsafe {
-            gl::VertexAttribPointer(
-                0,
-                3,
-                gl::FLOAT,
-                gl::FALSE,
-                Self::stride(),
-                offset_of!(Self, position) as *const c_void,
-            );
-            gl::EnableVertexAttribArray(0);
-            gl::VertexAttribPointer(
-                1,
-                3,
-                gl::FLOAT,
-                gl::FALSE,
-                Self::stride(),
-                offset_of!(Self, tex_coords) as *const c_void,
-            );
-            gl::EnableVertexAttribArray(1);
-        }
+impl Vertex for VertexP {
+    fn layout() -> &'static [VertexAttribute] {
+        &[VertexAttribute {
+            location: 0,
+            size: 3,
+            offset: offset_of!(Self, position),
+        }]
     }
 }
 

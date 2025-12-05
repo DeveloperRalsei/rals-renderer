@@ -9,11 +9,6 @@ pub enum CameraAction {
     Down,
 }
 
-pub enum ViewType {
-    Perpective3D,
-    Orthographic2D,
-}
-
 #[derive(Debug)]
 pub struct Camera {
     pub position: glm::Vec3,
@@ -61,23 +56,13 @@ impl Camera {
         glm::look_at(&self.position, &(self.position + self.front), &self.up)
     }
 
-    pub fn get_proj_matrix(
-        &self,
-        r#type: ViewType,
-        width: f32,
-        height: f32,
-        near: f32,
-        far: f32,
-    ) -> glm::Mat4 {
+    pub fn get_proj_matrix(&self, width: f32, height: f32, near: f32, far: f32) -> glm::Mat4 {
         let fov = if self.zoomed {
             (self.fov - 40.).to_radians()
         } else {
             self.fov.to_radians()
         };
-        match r#type {
-            ViewType::Perpective3D => glm::perspective(width / height, fov, near, far),
-            ViewType::Orthographic2D => glm::ortho(0., width, 0., height, near, far),
-        }
+        glm::perspective(width / height, fov, near, far)
     }
 
     pub fn process_action(&mut self, movement: CameraAction, delta_time: f32) {
