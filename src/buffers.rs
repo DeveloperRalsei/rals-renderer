@@ -51,7 +51,7 @@ pub struct VertexPT {
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct VertexP {
-    position: [f32; 3],
+    pub position: [f32; 3],
 }
 
 impl Vertex for VertexPNT {

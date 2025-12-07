@@ -1,6 +1,6 @@
 use crate::VertexPT;
 
-pub(crate) const fn vertecies() -> [VertexPT; 3] {
+pub(super) const fn vertices() -> [VertexPT; 3] {
     [
         VertexPT {
             position: [0.5, -0.5, 0.0],
@@ -17,6 +17,6 @@ pub(crate) const fn vertecies() -> [VertexPT; 3] {
     ]
 }
 
-pub(crate) const fn indices() -> [u32; 3] {
+pub(super) const fn indices() -> [u32; 3] {
     [0, 1, 2]
 }

@@ -1,4 +1,4 @@
-use nalgebra_glm as glm;
+use crate::{Mat4, Vec3, cross, look_at, normalize, perspective, vec3};
 
 pub enum CameraAction {
     Forward,
@@ -10,37 +10,37 @@ pub enum CameraAction {
 }
 
 #[derive(Debug)]
-pub struct Camera {
-    pub position: glm::Vec3,
+pub struct Camera3D {
+    pub position: Vec3,
     pub movement_speed: f32,
     pub sensitivity: f32,
     pub fov: f32,
     pub zoomed: bool,
 
-    front: glm::Vec3,
-    up: glm::Vec3,
-    right: glm::Vec3,
+    front: Vec3,
+    up: Vec3,
+    right: Vec3,
     pitch: f32,
     yaw: f32,
     _roll: f32,
 
-    world_up: glm::Vec3,
+    world_up: Vec3,
 }
 
-impl Camera {
-    pub fn new(position: glm::Vec3, sensitivity: f32, fov: f32, movement_speed: f32) -> Self {
-        let world_up = glm::vec3(0., 1f32, 0.);
+impl Camera3D {
+    pub fn new(position: Vec3, sensitivity: f32, fov: f32, movement_speed: f32) -> Self {
+        let world_up = vec3(0., 1f32, 0.);
 
-        let mut camera = Camera {
+        let mut camera = Camera3D {
             position,
             sensitivity,
             fov,
             movement_speed,
             zoomed: false,
 
-            up: glm::vec3(0., 1., 0.),
-            right: glm::Vec3::default(),
-            front: glm::vec3(0., 0., -1.),
+            up: vec3(0., 1., 0.),
+            right: Vec3::default(),
+            front: vec3(0., 0., -1.),
 
             yaw: -90.,
             pitch: 0.,
@@ -52,17 +52,17 @@ impl Camera {
         camera
     }
 
-    pub fn get_view_matrix(&self) -> glm::Mat4 {
-        glm::look_at(&self.position, &(self.position + self.front), &self.up)
+    pub fn get_view_matrix(&self) -> Mat4 {
+        look_at(&self.position, &(self.position + self.front), &self.up)
     }
 
-    pub fn get_proj_matrix(&self, width: f32, height: f32, near: f32, far: f32) -> glm::Mat4 {
+    pub fn get_proj_matrix(&self, width: f32, height: f32, near: f32, far: f32) -> Mat4 {
         let fov = if self.zoomed {
             (self.fov - 40.).to_radians()
         } else {
             self.fov.to_radians()
         };
-        glm::perspective(width / height, fov, near, far)
+        perspective(width / height, fov, near, far)
     }
 
     pub fn process_action(&mut self, movement: CameraAction, delta_time: f32) {
@@ -102,14 +102,14 @@ impl Camera {
     }
 
     fn update_camera_vectors(&mut self) {
-        let front = glm::Vec3::new(
+        let front = Vec3::new(
             self.yaw.to_radians().cos() * self.pitch.to_radians().cos(),
             self.pitch.to_radians().sin(),
             self.yaw.to_radians().sin() * self.pitch.to_radians().cos(),
         );
 
-        self.front = glm::normalize(&front);
-        self.right = glm::normalize(&glm::cross(&self.world_up, &self.front));
-        self.up = glm::normalize(&glm::cross(&self.front, &self.right))
+        self.front = normalize(&front);
+        self.right = normalize(&cross(&self.world_up, &self.front));
+        self.up = normalize(&cross(&self.front, &self.right))
     }
 }

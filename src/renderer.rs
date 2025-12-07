@@ -1,4 +1,11 @@
-use crate::{Camera, Shader};
+use crate::{Shader, Vec3};
+
+pub trait Transformation {
+    fn translate(&mut self, location: Vec3);
+    fn rotate(&mut self, angle: f32, axis: Vec3);
+    fn scale(&mut self, size: Vec3);
+    fn reset(&mut self);
+}
 
 pub enum RendererType {
     ThreeDimensional,
