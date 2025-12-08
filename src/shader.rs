@@ -95,6 +95,14 @@ impl_uniform!(Vec4, UniformValue::Vec4);
 impl_uniform!(Vec3, UniformValue::Vec3);
 impl_uniform!(Vec2, UniformValue::Vec2);
 
+impl Default for Shader {
+    fn default() -> Self {
+        Self {
+            id: create_shader(DEFAULT_VERTEX_SHADER, DEFAULT_FRAGMENT_SHADER).unwrap(),
+        }
+    }
+}
+
 impl Shader {
     pub fn new(vertex_shader_path: &Path, fragment_shader_path: &Path) -> io::Result<Self> {
         let vertex_src = fs::read_to_string(vertex_shader_path)?;
@@ -117,19 +125,15 @@ impl Shader {
         })
     }
 
-    pub fn default_3d() -> Self {
-        Self {
-            id: create_shader(DEFAULT_VERTEX_SHADER, DEFAULT_FRAGMENT_SHADER).unwrap(),
-        }
-    }
-
     pub fn r#use(&self) {
         unsafe {
             gl::UseProgram(self.id);
         }
     }
 
+    #[allow(private_bounds)]
     pub fn set_uniform<U: Uniform>(&self, location: &CStr, value: U) {
+        self.r#use();
         let value = value.into_value();
 
         use UniformValue as V;

@@ -18,7 +18,7 @@ impl<M: Material> Texture<M> {
         })
     }
 
-    fn bind(self, unit: u32) {
+    pub(crate) fn bind(&self, unit: u32) {
         unsafe {
             gl::ActiveTexture(gl::TEXTURE0 + unit);
             gl::BindTexture(gl::TEXTURE_2D, self.id);
@@ -28,19 +28,19 @@ impl<M: Material> Texture<M> {
 
 impl<M: Material> Material for Texture<M> {
     fn apply(&self, shader: Shader) {
-        shader.r#use();
         self.bind(0);
-        shader.set_uniform(c"u_material.texNormal", 0);
         shader.set_uniform(c"u_flags.useTex", true);
-        if let Some(mask) = self.mask {
+        shader.set_uniform(c"u_texture.diffuse0", 0);
+        if let Some(ref mask) = self.mask {
             mask.apply(shader);
         }
     }
 
-    fn unbind(&self, _shader: Shader) {
-        unsafe {
-            gl::BindTexture(gl::TEXTURE_2D, 0);
-        }
+    fn unbind(&self) {
+        // unsafe {
+        //     gl::ActiveTexture(gl::TEXTURE0);
+        //     gl::BindTexture(gl::TEXTURE_2D, 0);
+        // }
     }
 }
 

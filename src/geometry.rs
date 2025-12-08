@@ -1,6 +1,6 @@
-use crate::{DrawBuffer, DrawType, Vertex};
+use crate::{DrawBuffer, DrawType, Vertex, VertexP};
 
-pub trait Geometry: Copy {
+pub trait Geometry {
     fn draw_buffer(&self) -> DrawBuffer;
     fn draw_type(&self) -> DrawType;
     fn draw(&self) {
@@ -34,5 +34,17 @@ impl Geometry for GeometryObj {
 
     fn draw(&self) {
         self.buf.draw(self.draw_type);
+    }
+}
+
+pub struct EmptyGeometry;
+
+impl Geometry for EmptyGeometry {
+    fn draw_buffer(&self) -> DrawBuffer {
+        DrawBuffer::new::<VertexP>(&[], None)
+    }
+
+    fn draw_type(&self) -> DrawType {
+        DrawType::Points
     }
 }

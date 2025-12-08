@@ -123,10 +123,10 @@ impl<V> Window<V> {
         window.glfw.window_hint(WindowHint::ContextVersionMinor(3));
         window
             .glfw
-            .window_hint(WindowHint::OpenGlProfile(OpenGlProfileHint::Core));
+            .window_hint(WindowHint::OpenGlProfile(OpenGlProfileHint::Any));
     }
 
-    pub fn open_window<F, T>(&mut self, mut draw_cb: F)
+    pub fn open<F, T>(&mut self, mut draw_cb: F)
     where
         F: FnMut(&mut WindowContext, &mut V) -> Result<T, DrawError>,
     {
@@ -146,7 +146,7 @@ impl<V> Window<V> {
         }
     }
 
-    pub fn close_window<F>(&mut self, mut clear_cb: F)
+    pub fn close<F>(&mut self, mut clear_cb: F)
     where
         F: FnMut(&mut WindowContext),
     {

@@ -1,6 +1,11 @@
-use crate::{Mat4, Vec3, cross, look_at, normalize, perspective, vec3};
+use crate::{Mat4, Vec3, cross, look_at, normalize, ortho, perspective, vec3};
 
-pub enum CameraAction {
+pub trait Camera {
+    fn view_matrix(&self) -> Mat4;
+    fn proj_matrix(&self) -> Mat4;
+}
+
+pub enum PerpectiveCameraAction {
     Forward,
     Backward,
     Left,
@@ -9,14 +14,17 @@ pub enum CameraAction {
     Down,
 }
 
-#[derive(Debug)]
-pub struct Camera3D {
+pub struct PerpectiveCamera {
     pub position: Vec3,
     pub movement_speed: f32,
     pub sensitivity: f32,
     pub fov: f32,
     pub zoomed: bool,
+    pub near: f32,
+    pub far: f32,
 
+    width: f32,
+    height: f32,
     front: Vec3,
     up: Vec3,
     right: Vec3,
@@ -27,17 +35,26 @@ pub struct Camera3D {
     world_up: Vec3,
 }
 
-impl Camera3D {
-    pub fn new(position: Vec3, sensitivity: f32, fov: f32, movement_speed: f32) -> Self {
-        let world_up = vec3(0., 1f32, 0.);
-
-        let mut camera = Camera3D {
+impl PerpectiveCamera {
+    pub fn new(
+        width: f32,
+        height: f32,
+        position: Vec3,
+        sensitivity: f32,
+        fov: f32,
+        movement_speed: f32,
+    ) -> Self {
+        let mut camera = PerpectiveCamera {
             position,
             sensitivity,
             fov,
             movement_speed,
+            near: 0.1,
+            far: 200.,
             zoomed: false,
 
+            width,
+            height,
             up: vec3(0., 1., 0.),
             right: Vec3::default(),
             front: vec3(0., 0., -1.),
@@ -46,27 +63,14 @@ impl Camera3D {
             pitch: 0.,
             _roll: 0.,
 
-            world_up,
+            world_up: vec3(0., 1., 0.),
         };
         camera.update_camera_vectors();
         camera
     }
 
-    pub fn get_view_matrix(&self) -> Mat4 {
-        look_at(&self.position, &(self.position + self.front), &self.up)
-    }
-
-    pub fn get_proj_matrix(&self, width: f32, height: f32, near: f32, far: f32) -> Mat4 {
-        let fov = if self.zoomed {
-            (self.fov - 40.).to_radians()
-        } else {
-            self.fov.to_radians()
-        };
-        perspective(width / height, fov, near, far)
-    }
-
-    pub fn process_action(&mut self, movement: CameraAction, delta_time: f32) {
-        use CameraAction::*;
+    pub fn process_action(&mut self, movement: PerpectiveCameraAction, delta_time: f32) {
+        use PerpectiveCameraAction::*;
 
         let velocity = self.movement_speed * delta_time;
         if let Forward = movement {
@@ -111,5 +115,48 @@ impl Camera3D {
         self.front = normalize(&front);
         self.right = normalize(&cross(&self.world_up, &self.front));
         self.up = normalize(&cross(&self.front, &self.right))
+    }
+}
+
+impl Camera for PerpectiveCamera {
+    fn view_matrix(&self) -> Mat4 {
+        look_at(&self.position, &(self.position + self.front), &self.up)
+    }
+
+    fn proj_matrix(&self) -> Mat4 {
+        let fov = if self.zoomed {
+            (self.fov - 40.).to_radians()
+        } else {
+            self.fov.to_radians()
+        };
+        perspective(self.width / self.height, fov, self.near, self.far)
+    }
+}
+
+pub struct OrthographicCamera {
+    pub width: f32,
+    pub height: f32,
+    pub near: f32,
+    pub far: f32,
+}
+
+impl OrthographicCamera {
+    pub fn new(width: f32, height: f32) -> Self {
+        Self {
+            width,
+            height,
+            near: -1.0,
+            far: 1.0,
+        }
+    }
+}
+
+impl Camera for OrthographicCamera {
+    fn view_matrix(&self) -> Mat4 {
+        Mat4::identity()
+    }
+
+    fn proj_matrix(&self) -> Mat4 {
+        ortho(0., self.width, self.height, 0., self.near, self.far)
     }
 }

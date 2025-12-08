@@ -1,5 +1,7 @@
+use std::{cell::RefCell, rc::Rc};
+
 use crate::{
-    Geometry, Mat4, Material, Shader, Transformation, Vec3, rotate, scale, translate, vec3,
+    DrawNode, Geometry, Mat4, Material, Node, Shader, Transform, Transformation, Vec3, vec3,
 };
 
 #[derive(Clone, Copy)]
@@ -7,11 +9,7 @@ pub struct Mesh<G: Geometry, M: Material> {
     geometry: G,
     material: M,
 
-    model_space: Mat4,
-
-    pub position: Vec3,
-    pub rotation: Vec3,
-    pub size: Vec3,
+    pub transform: Transform,
 }
 
 impl<G, M> Mesh<G, M>
@@ -23,45 +21,50 @@ where
         Self {
             geometry,
             material,
-            model_space: Mat4::identity(),
-            position: vec3(0., 0., 0.),
-            size: vec3(0., 0., 0.),
-            rotation: vec3(0., 0., 0.),
+
+            transform: Transform::new(vec3(0., 0., 0.), vec3(0., 0., 0.), vec3(1., 1., 1.)),
         }
     }
 
-    pub fn get_model_matrix(&self) -> Mat4 {
-        self.model_space
-    }
+    pub fn new_shareable(geometry: G, material: M) -> Rc<RefCell<Self>> {
+        Rc::new(RefCell::new(Self {
+            geometry,
+            material,
 
-    /// Does undenfined behavior if uses before setting shader uniforms in material
-    pub fn draw(&mut self, shader: Shader) {
-        self.material.apply(shader);
-        self.geometry.draw();
-        self.material.unbind(shader);
-        self.reset();
+            transform: Transform::new(vec3(0., 0., 0.), vec3(0., 0., 0.), vec3(1., 1., 1.)),
+        }))
     }
 }
 
-impl<G, M> Transformation for Mesh<G, M>
+impl<G, M> DrawNode for Mesh<G, M>
 where
     G: Geometry,
     M: Material,
 {
+    fn draw(&self, shader: Shader) {
+        shader.set_uniform(c"model", self.model_matrix());
+        self.material.apply(shader);
+        self.geometry.draw();
+        self.material.unbind();
+    }
+}
+
+impl<G: Geometry, M: Material> Transformation for Mesh<G, M> {
+    fn model_matrix(&self) -> Mat4 {
+        self.transform.model_matrix()
+    }
+
     fn translate(&mut self, location: Vec3) {
-        self.model_space = translate(&self.model_space, &location);
-        self.position = location
+        self.transform.translate(location);
     }
 
     fn rotate(&mut self, angle: f32, axis: Vec3) {
-        self.model_space = rotate(&self.model_space, angle, &axis);
+        self.transform.rotate(angle, axis);
     }
 
     fn scale(&mut self, size: Vec3) {
-        self.model_space = scale(&self.model_space, &size);
-    }
-
-    fn reset(&mut self) {
-        self.model_space = Mat4::identity()
+        self.transform.scale(size);
     }
 }
+
+impl<G: Geometry, M: Material> Node for Mesh<G, M> {}

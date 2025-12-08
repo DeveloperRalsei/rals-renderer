@@ -1,8 +1,8 @@
 use crate::{Shader, Vec4};
 
-pub trait Material: Copy {
+pub trait Material {
     fn apply(&self, shader: Shader);
-    fn unbind(&self, shader: Shader);
+    fn unbind(&self);
 }
 
 #[derive(Clone, Copy)]
@@ -29,7 +29,6 @@ impl BasicMaterial {
 
 impl Material for BasicMaterial {
     fn apply(&self, shader: Shader) {
-        shader.r#use();
         shader.set_uniform(c"u_flags.useTex", false);
         shader.set_uniform(
             c"u_material.color",
@@ -42,11 +41,7 @@ impl Material for BasicMaterial {
         );
     }
 
-    fn unbind(&self, shader: Shader) {
-        shader.r#use();
-        shader.set_uniform(c"u_flags.useTex", false);
-        shader.set_uniform(c"u_material.color", Self::default().color);
-    }
+    fn unbind(&self) {}
 }
 
 #[derive(Clone, Copy)]
@@ -68,7 +63,7 @@ pub enum SolidColor {
     Black,
     Transparent,
     /// Example: `SolidColor::RGBA(1.0, 0.0, 0.0, 1.0)` -> Color Red
-    RBGA(f32, f32, f32, f32),
+    RGBA(f32, f32, f32, f32),
 }
 
 impl Material for SolidColor {
@@ -76,9 +71,7 @@ impl Material for SolidColor {
         self.into_material_obj().apply(shader)
     }
 
-    fn unbind(&self, shader: Shader) {
-        self.into_material_obj().unbind(shader);
-    }
+    fn unbind(&self) {}
 }
 
 impl SolidColor {
@@ -101,7 +94,7 @@ impl SolidColor {
             S::Purple => BasicMaterial::solid_color(0.5, 0., 1., 1.),
             S::Sky => BasicMaterial::solid_color(0., 0.5, 1., 1.),
             S::Gray => BasicMaterial::solid_color(0.5, 0.5, 0.5, 1.),
-            S::RBGA(r, g, b, a) => BasicMaterial::solid_color(r, g, b, a),
+            S::RGBA(r, g, b, a) => BasicMaterial::solid_color(r, g, b, a),
         }
     }
 }

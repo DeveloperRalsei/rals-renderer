@@ -11,7 +11,7 @@ pub(super) fn vertices(resolution: usize, radius: f32) -> Vec<VertexPT> {
 
         for lon in 0..=resolution {
             let lon = lon as f32;
-            let theta = (lon / resolution as f32) * PI * 2.0; // // 0..2pi
+            let theta = (lon / resolution as f32) * PI * 2.0; // 0..2pi
 
             let x = radius * phi.sin() * theta.cos();
             let y = radius * phi.cos();
@@ -24,7 +24,7 @@ pub(super) fn vertices(resolution: usize, radius: f32) -> Vec<VertexPT> {
 
             // UV Coords
             let u = lon / resolution as f32;
-            let v = lat / resolution as f32;
+            let v = -(lat / resolution as f32);
 
             vertices.push(VertexPT {
                 position: [x, y, z],

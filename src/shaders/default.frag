@@ -1,10 +1,34 @@
 #version 330 core
 
-in vec2 v_uv;
+struct Material {
+    vec4 color;
+};
 
-uniform vec4 u_color;
-uniform sampler2D u_tex;
+struct Texture {
+    sampler2D diffuse0;
+};
+
+struct Flags {
+    bool useTex;
+};
+
+in vec2 v_UV;
+
+uniform Material u_material;
+uniform Flags u_flags;
+uniform Texture u_texture;
+
+out vec4 FragColor;
 
 void main() {
-    gl_FragColor = texture(u_tex, v_uv) * u_color;
+    // vec4 baseColor = u_material.color;
+    //
+    // if (u_flags.useTex) {
+    //     baseColor *= texture(u_material.tex0, v_UV);
+    // }
+    //
+    // FragColor = baseColor;
+
+    if (u_flags.useTex) FragColor = texture(u_texture.diffuse0, v_UV);
+    else FragColor = u_material.color;
 }
