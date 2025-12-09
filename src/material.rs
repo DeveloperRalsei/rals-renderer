@@ -2,7 +2,6 @@ use crate::{Shader, Vec4};
 
 pub trait Material {
     fn apply(&self, shader: Shader);
-    fn unbind(&self);
 }
 
 #[derive(Clone, Copy)]
@@ -30,18 +29,8 @@ impl BasicMaterial {
 impl Material for BasicMaterial {
     fn apply(&self, shader: Shader) {
         shader.set_uniform(c"u_flags.useTex", false);
-        shader.set_uniform(
-            c"u_material.color",
-            Vec4::new(
-                self.color.x, // r
-                self.color.y, // g
-                self.color.z, // b
-                self.color.w, // a
-            ),
-        );
+        shader.set_uniform(c"u_material.color", self.color);
     }
-
-    fn unbind(&self) {}
 }
 
 #[derive(Clone, Copy)]
@@ -70,8 +59,6 @@ impl Material for SolidColor {
     fn apply(&self, shader: Shader) {
         self.into_material_obj().apply(shader)
     }
-
-    fn unbind(&self) {}
 }
 
 impl SolidColor {

@@ -107,6 +107,9 @@ impl<V> Window<V> {
         unsafe {
             gl::Viewport(0, 0, width as i32, height as i32);
             gl::ClearColor(0.0, 0.0, 0.0, 0.0);
+            gl::Enable(gl::DEPTH_TEST);
+            gl::Enable(gl::BLEND);
+            gl::BlendFunc(gl::SRC_ALPHA, gl::ONE_MINUS_SRC_ALPHA)
         }
     }
 
@@ -126,9 +129,9 @@ impl<V> Window<V> {
             .window_hint(WindowHint::OpenGlProfile(OpenGlProfileHint::Any));
     }
 
-    pub fn open<F, T>(&mut self, mut draw_cb: F)
+    pub fn open<F>(&mut self, mut draw_cb: F)
     where
-        F: FnMut(&mut WindowContext, &mut V) -> Result<T, DrawError>,
+        F: FnMut(&mut WindowContext, &mut V),
     {
         let mut last_frame = self.ctx.glfw.get_time() as f32;
         while !self.ctx.window.should_close() {
@@ -140,9 +143,11 @@ impl<V> Window<V> {
             self.ctx.window.swap_buffers();
             self.ctx.glfw.poll_events();
 
-            if let Err(err) = draw_cb(&mut self.ctx, &mut self.values) {
-                panic!("{err}")
-            };
+            unsafe {
+                gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
+            }
+
+            draw_cb(&mut self.ctx, &mut self.values)
         }
     }
 

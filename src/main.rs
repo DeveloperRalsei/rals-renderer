@@ -30,24 +30,22 @@ fn main() -> MainResult {
         Err(err) => panic!("\x1b[31mError\x1b[0m: {err}"),
     };
 
-    window.config(|window_ctx, _| unsafe {
+    window.config(|window_ctx, _| {
         window_ctx
             .window
             .set_cursor_pos(width as f64 / 2., height as f64 / 2.);
         window_ctx
             .window
             .set_cursor_mode(glfw::CursorMode::Disabled);
-
-        gl::Enable(gl::DEPTH_TEST);
-        gl::Enable(gl::BLEND);
-        gl::BlendFunc(gl::SRC_ALPHA, gl::ONE_MINUS_SRC_ALPHA)
     });
 
     let mut camera = PerpectiveCamera::new(width, height, vec3(0., 1., 4.), 0.1, 60., 10.);
     let mut renderer = Renderer::new();
 
-    let my_texture =
-        Texture::<SolidColor>::new(&PathBuf::from("./resources/textures/container.jpg"), None)?;
+    let my_texture = Texture::<SolidColor>::new(
+        &PathBuf::from("./resources/textures/container.jpg"),
+        Some(SolidColor::RGBA(1., 0.3, 0.3, 0.5)),
+    )?;
     let my_mesh = Mesh::new_shareable(
         Shape3D::Cube {
             width: 2.,
@@ -92,55 +90,28 @@ fn main() -> MainResult {
     let mut scene = Scene::new();
     scene.add_actor(my_mesh.clone()); // Copies pointer
     scene.add_actor(third_mesh.clone());
+    scene.add_actor(another_mesh.clone());
     scene.add_actor(grid);
-    scene.add_actor(another_mesh);
 
-    window.open(|ctx, v_ctx| unsafe {
+    window.open(|ctx, v_ctx| {
         handle_input(ctx, v_ctx, &mut camera);
-        let time = ctx.glfw.get_time() as f32;
-
-        gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
-
-        println!("camera pos: {}", camera.position);
-
-        // 3d camera stuff
-        // Global model matrix for every object in the scene
-        // let mut model = Mat4::identity();
-
-        // 2D camera Stuff
-        // let model = glm::translate(
-        //     &Mat4::identity(),
-        //     &vec3(width / 2., height / 2., 0.),
-        // );
-        //
-        // let view = Mat4::identity();
-        // let proj = ortho(width, 0., height, 0., -1.0, 1.0);
+        let time = ctx.glfw.get_time() as f32 * 8.;
 
         let mut my_mesh_borrowed = my_mesh.borrow_mut();
         // values also changes in the scene object
-        my_mesh_borrowed.transform.direction.x = time;
+        my_mesh_borrowed.transform.rotation.x = time;
         // Don't forget to drop the borrowed refcell value or in the draw method it will
         // panic
         drop(my_mesh_borrowed);
-
         third_mesh.borrow_mut().transform.position.x = -3. + time.sin();
         third_mesh.borrow_mut().transform.position.z = time.cos();
 
-        // my_mesh.translate(vec3(_time.cos() * 4., 0.0, _time.sin() * 4.));
-        // my_mesh.rotate(_time, vec3(0., -1., 0.));
-        // shader_program.set_uniform(c"model", my_mesh.get_model_matrix());
-        //
-        // my_mesh.draw(shader_program);
-        //
-        // shader_program.set_uniform(c"model", grid.get_model_matrix());
-        // grid.draw(shader_program);
-        //
-        // another_mesh.translate(vec3(0.5, 0.5, 0.5));
-        // shader_program.set_uniform(c"model", another_mesh.get_model_matrix());
-        // another_mesh.draw(shader_program);
+        let mut another_mesh_borrow = another_mesh.borrow_mut();
+        another_mesh_borrow.transform.size.x = time;
+
+        drop(another_mesh_borrow);
 
         renderer.render(&scene, &camera);
-        Ok(())
     });
 
     Ok(())

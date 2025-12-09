@@ -1,10 +1,7 @@
 use std::{cell::RefCell, rc::Rc};
 
-use crate::{
-    DrawNode, Geometry, Mat4, Material, Node, Shader, Transform, Transformation, Vec3, vec3,
-};
+use crate::{Draw, Geometry, Mat4, Material, Node, Shader, Transform, Transformation, Vec3, vec3};
 
-#[derive(Clone, Copy)]
 pub struct Mesh<G: Geometry, M: Material> {
     geometry: G,
     material: M,
@@ -36,7 +33,7 @@ where
     }
 }
 
-impl<G, M> DrawNode for Mesh<G, M>
+impl<G, M> Draw for Mesh<G, M>
 where
     G: Geometry,
     M: Material,
@@ -45,7 +42,8 @@ where
         shader.set_uniform(c"model", self.model_matrix());
         self.material.apply(shader);
         self.geometry.draw();
-        self.material.unbind();
+        // No need to unbind the material because next material will
+        // overwrite the shader uniforms
     }
 }
 

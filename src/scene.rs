@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use crate::{DrawNode, Node, Shader};
+use crate::{Draw, Node, Shader};
 
 #[derive(Default)]
 pub struct Scene {
@@ -17,7 +17,7 @@ impl Scene {
     }
 }
 
-impl DrawNode for Scene {
+impl Draw for Scene {
     fn draw(&self, shader: Shader) {
         for actor in &self.actors {
             let actor = actor.borrow();

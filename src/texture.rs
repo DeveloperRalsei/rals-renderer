@@ -28,19 +28,12 @@ impl<M: Material> Texture<M> {
 
 impl<M: Material> Material for Texture<M> {
     fn apply(&self, shader: Shader) {
-        self.bind(0);
         shader.set_uniform(c"u_flags.useTex", true);
         shader.set_uniform(c"u_texture.diffuse0", 0);
         if let Some(ref mask) = self.mask {
             mask.apply(shader);
         }
-    }
-
-    fn unbind(&self) {
-        // unsafe {
-        //     gl::ActiveTexture(gl::TEXTURE0);
-        //     gl::BindTexture(gl::TEXTURE_2D, 0);
-        // }
+        self.bind(0);
     }
 }
 
