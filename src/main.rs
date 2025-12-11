@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use three_rs::{
-    Mesh, PerpectiveCamera, Renderer, Scene, Shape3D, SolidColor, Texture, Window, WindowContext,
-    vec3,
+use ralsy::{
+    Mesh, PerpectiveCamera, PointLight, Renderer, Scene, Shape3D, SolidColor, Texture, Window,
+    WindowContext, vec3,
 };
 
 const RESOLUTION: (f32, f32) = (1366., 768.);
@@ -19,7 +19,7 @@ fn main() -> MainResult {
     let mut window = match Window::new_fullscreen(
         width as u32,
         height as u32,
-        "OpenGL - My first OpenGL App",
+        "My awesome 3D Game",
         AppContext {
             last_x: width / 2.,
             last_y: height / 2.,
@@ -42,74 +42,71 @@ fn main() -> MainResult {
     let mut camera = PerpectiveCamera::new(width, height, vec3(0., 1., 4.), 0.1, 60., 10.);
     let mut renderer = Renderer::new();
 
-    let my_texture = Texture::<SolidColor>::new(
-        &PathBuf::from("./resources/textures/container.jpg"),
-        Some(SolidColor::RGBA(1., 0.3, 0.3, 0.5)),
-    )?;
-    let my_mesh = Mesh::new_shareable(
-        Shape3D::Cube {
-            width: 2.,
-            height: 3.,
-            depth: 4.,
-        },
-        my_texture,
-    );
+    let my_texture =
+        Texture::<SolidColor>::new(&PathBuf::from("./resources/textures/container.jpg"), None)?;
 
-    let another_mesh = Mesh::new_shareable(
-        Shape3D::Cube {
-            width: 1.,
-            height: 1.,
-            depth: 1.,
-        },
-        SolidColor::Red,
-    );
-
-    let another_texture =
-        Texture::<SolidColor>::new(&PathBuf::from("./resources/textures/awesomeface.png"), None)?;
-
-    let third_mesh = Mesh::new_shareable(
-        Shape3D::Sphere {
-            resolution: 64,
-            radius: 1.,
-        },
-        another_texture,
-    );
-
-    another_mesh.borrow_mut().transform.position.x += 3.5;
-    another_mesh.borrow_mut().transform.position.y += 0.5;
-    another_mesh.borrow_mut().transform.position.z += 0.5;
-
-    let grid = Mesh::new_shareable(
+    let mut grid = Mesh::new(
         Shape3D::Grid3D {
-            size: 5,
+            size: 30,
             spacing: 1.,
         },
         SolidColor::White,
     );
 
+    let mut yellow_light = PointLight::new(
+        1.0,
+        vec3(1., 1., 0.),
+        Shape3D::Cube {
+            width: 1.,
+            height: 1.,
+            depth: 1.,
+        },
+    );
+    let mut sphere = Mesh::new(
+        Shape3D::Sphere {
+            resolution: 64,
+            radius: 1.0,
+        },
+        my_texture,
+    );
+    let mut cube = Mesh::new(
+        Shape3D::Cube {
+            width: 3.,
+            height: 3.,
+            depth: 3.,
+        },
+        SolidColor::White,
+    );
+
     let mut scene = Scene::new();
-    scene.add_actor(my_mesh.clone()); // Copies pointer
-    scene.add_actor(third_mesh.clone());
-    scene.add_actor(another_mesh.clone());
-    scene.add_actor(grid);
+
+    scene.add_actor(&mut grid);
+
+    let yellow_light_handle = scene.add_actor(&mut yellow_light);
+    let sphere_handle = scene.add_actor(&mut sphere);
+    let cube_handle = scene.add_actor(&mut cube);
+
+    scene
+        .get_actor(sphere_handle)
+        .translate(vec3(0.5, 0.5, 4.5));
+    scene
+        .get_actor(yellow_light_handle)
+        .translate(vec3(0.5, 3.5, 0.5));
+    scene
+        .get_actor(cube_handle)
+        .translate(vec3(-0.5, 0.5, -4.5));
 
     window.open(|ctx, v_ctx| {
         handle_input(ctx, v_ctx, &mut camera);
-        let time = ctx.glfw.get_time() as f32 * 8.;
+        let time = ctx.glfw.get_time() as f32;
+        let light = scene.get_actor(yellow_light_handle);
 
-        let mut my_mesh_borrowed = my_mesh.borrow_mut();
-        // values also changes in the scene object
-        my_mesh_borrowed.transform.rotation.x = time;
-        // Don't forget to drop the borrowed refcell value or in the draw method it will
-        // panic
-        drop(my_mesh_borrowed);
-        third_mesh.borrow_mut().transform.position.x = -3. + time.sin();
-        third_mesh.borrow_mut().transform.position.z = time.cos();
-
-        let mut another_mesh_borrow = another_mesh.borrow_mut();
-        another_mesh_borrow.transform.size.x = time;
-
-        drop(another_mesh_borrow);
+        light.translate(vec3(
+            time.sin() * 11.,
+            light.transform().position.y,
+            time.cos() * 11.,
+        ));
+        light.rotate(time, vec3(1., 1., 1.));
 
         renderer.render(&scene, &camera);
     });
@@ -150,7 +147,7 @@ fn process_camera_keyboard_inputs(window_ctx: &mut WindowContext, camera: &mut P
     let delta = window_ctx.delta;
 
     use glfw::{Action, Key};
-    use three_rs::PerpectiveCameraAction::*;
+    use ralsy::PerpectiveCameraAction::*;
     if let Action::Press = window.get_key(Key::W) {
         camera.process_action(Forward, delta);
     }
@@ -168,6 +165,9 @@ fn process_camera_keyboard_inputs(window_ctx: &mut WindowContext, camera: &mut P
     }
     if let Action::Press = window.get_key(Key::LeftShift) {
         camera.process_action(Down, delta);
+    }
+    if let Action::Press = window.get_key(Key::LeftControl) {
+        camera.process_action(SpeedUp, delta);
     }
 }
 

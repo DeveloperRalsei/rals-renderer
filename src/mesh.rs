@@ -1,6 +1,4 @@
-use std::{cell::RefCell, rc::Rc};
-
-use crate::{Draw, Geometry, Mat4, Material, Node, Shader, Transform, Transformation, Vec3, vec3};
+use crate::{Draw, Geometry, Material, Node, NodeKind, Shader, Transform, Transformation, Vec3};
 
 pub struct Mesh<G: Geometry, M: Material> {
     geometry: G,
@@ -19,17 +17,8 @@ where
             geometry,
             material,
 
-            transform: Transform::new(vec3(0., 0., 0.), vec3(0., 0., 0.), vec3(1., 1., 1.)),
+            transform: Transform::default(),
         }
-    }
-
-    pub fn new_shareable(geometry: G, material: M) -> Rc<RefCell<Self>> {
-        Rc::new(RefCell::new(Self {
-            geometry,
-            material,
-
-            transform: Transform::new(vec3(0., 0., 0.), vec3(0., 0., 0.), vec3(1., 1., 1.)),
-        }))
     }
 }
 
@@ -38,7 +27,7 @@ where
     G: Geometry,
     M: Material,
 {
-    fn draw(&self, shader: Shader) {
+    fn draw(&self, shader: &Shader) {
         shader.set_uniform(c"model", self.model_matrix());
         self.material.apply(shader);
         self.geometry.draw();
@@ -48,10 +37,6 @@ where
 }
 
 impl<G: Geometry, M: Material> Transformation for Mesh<G, M> {
-    fn model_matrix(&self) -> Mat4 {
-        self.transform.model_matrix()
-    }
-
     fn translate(&mut self, location: Vec3) {
         self.transform.translate(location);
     }
@@ -63,6 +48,14 @@ impl<G: Geometry, M: Material> Transformation for Mesh<G, M> {
     fn scale(&mut self, size: Vec3) {
         self.transform.scale(size);
     }
+
+    fn transform(&self) -> &Transform {
+        &self.transform
+    }
 }
 
-impl<G: Geometry, M: Material> Node for Mesh<G, M> {}
+impl<G: Geometry, M: Material> Node for Mesh<G, M> {
+    fn kind(&self) -> NodeKind {
+        NodeKind::Mesh
+    }
+}

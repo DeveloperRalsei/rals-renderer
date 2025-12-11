@@ -1,8 +1,8 @@
-use crate::VertexPT;
+use crate::VertexPNT;
 use std::f32::consts::PI;
 
 /// resolution
-pub(super) fn vertices(resolution: usize, radius: f32) -> Vec<VertexPT> {
+pub(super) fn vertices(resolution: usize, radius: f32) -> Vec<VertexPNT> {
     let mut vertices = Vec::with_capacity((resolution + 1).pow(2));
 
     for lat in 0..=resolution {
@@ -18,16 +18,17 @@ pub(super) fn vertices(resolution: usize, radius: f32) -> Vec<VertexPT> {
             let z = radius * phi.sin() * theta.sin();
 
             // Normals = normalize(position)
-            let _nx = x / radius;
-            let _ny = y / radius;
-            let _nz = z / radius;
+            let nx = x / radius;
+            let ny = y / radius;
+            let nz = z / radius;
 
             // UV Coords
             let u = lon / resolution as f32;
             let v = -(lat / resolution as f32);
 
-            vertices.push(VertexPT {
+            vertices.push(VertexPNT {
                 position: [x, y, z],
+                normal: [nx, ny, nz],
                 tex_coords: [u, v],
             })
         }

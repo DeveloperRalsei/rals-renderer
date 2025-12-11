@@ -50,6 +50,13 @@ pub struct VertexPT {
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
+pub struct VertexPN {
+    pub position: [f32; 3],
+    pub normal: [f32; 3],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
 pub struct VertexP {
     pub position: [f32; 3],
 }
@@ -85,9 +92,26 @@ impl Vertex for VertexPT {
                 offset: offset_of!(Self, position),
             },
             VertexAttribute {
-                location: 1,
+                location: 2,
                 size: 2,
                 offset: offset_of!(Self, tex_coords),
+            },
+        ]
+    }
+}
+
+impl Vertex for VertexPN {
+    fn layout() -> &'static [VertexAttribute] {
+        &[
+            VertexAttribute {
+                location: 0,
+                size: 3,
+                offset: offset_of!(Self, position),
+            },
+            VertexAttribute {
+                location: 1,
+                size: 3,
+                offset: offset_of!(Self, normal),
             },
         ]
     }

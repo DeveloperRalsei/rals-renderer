@@ -1,39 +1,52 @@
 use crate::{Shader, Vec4};
 
 pub trait Material {
-    fn apply(&self, shader: Shader);
+    fn apply(&self, shader: &Shader);
 }
 
-#[derive(Clone, Copy)]
-pub struct BasicMaterial {
-    pub color: Vec4,
+pub enum MaterialDrawKind {
+    Basic,
+    Texture,
+    Light,
 }
 
-impl Default for BasicMaterial {
-    fn default() -> Self {
-        Self {
-            color: Vec4::new(1., 1., 1., 1.),
+impl MaterialDrawKind {
+    pub(crate) fn into_shader_integer(self) -> i32 {
+        match self {
+            Self::Basic => 0,
+            Self::Light => 1,
+            Self::Texture => 2,
         }
     }
 }
 
+pub struct BasicMaterial {
+    pub color: Vec4,
+}
+
 impl BasicMaterial {
-    fn solid_color(r: f32, g: f32, b: f32, a: f32) -> Self {
+    pub fn new() -> Self {
+        Self {
+            color: Vec4::new(1., 1., 1., 1.),
+        }
+    }
+    pub fn solid_color(r: f32, g: f32, b: f32, a: f32) -> Self {
         Self {
             color: Vec4::new(r, g, b, a),
-            ..Default::default()
         }
     }
 }
 
 impl Material for BasicMaterial {
-    fn apply(&self, shader: Shader) {
-        shader.set_uniform(c"u_flags.useTex", false);
+    fn apply(&self, shader: &Shader) {
+        shader.set_uniform(
+            c"u_materialDrawKind",
+            MaterialDrawKind::Basic.into_shader_integer(),
+        );
         shader.set_uniform(c"u_material.color", self.color);
     }
 }
 
-#[derive(Clone, Copy)]
 pub enum SolidColor {
     Red,
     Orange,
@@ -56,13 +69,13 @@ pub enum SolidColor {
 }
 
 impl Material for SolidColor {
-    fn apply(&self, shader: Shader) {
-        self.into_material_obj().apply(shader)
+    fn apply(&self, shader: &Shader) {
+        self.material_obj().apply(shader)
     }
 }
 
 impl SolidColor {
-    pub fn into_material_obj(self) -> BasicMaterial {
+    pub fn material_obj(&self) -> BasicMaterial {
         use SolidColor as S;
         match self {
             S::White => BasicMaterial::solid_color(1., 1., 1., 1.),
@@ -81,7 +94,7 @@ impl SolidColor {
             S::Purple => BasicMaterial::solid_color(0.5, 0., 1., 1.),
             S::Sky => BasicMaterial::solid_color(0., 0.5, 1., 1.),
             S::Gray => BasicMaterial::solid_color(0.5, 0.5, 0.5, 1.),
-            S::RGBA(r, g, b, a) => BasicMaterial::solid_color(r, g, b, a),
+            S::RGBA(r, g, b, a) => BasicMaterial::solid_color(*r, *g, *b, *a),
         }
     }
 }

@@ -8,13 +8,12 @@ use std::{
     ptr::{null, null_mut},
 };
 
-#[derive(Clone, Copy)]
 pub struct Shader {
     id: GLuint,
 }
 
 #[derive(Debug)]
-pub struct ShaderCompilationError(pub String);
+pub struct ShaderCompilationError(String);
 impl std::error::Error for ShaderCompilationError {}
 impl std::fmt::Display for ShaderCompilationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -31,8 +30,8 @@ impl std::fmt::Display for ProgramLinkError {
     }
 }
 
-pub(crate) const DEFAULT_VERTEX_SHADER: &str = include_str!("./shaders/default.vert");
-pub(crate) const DEFAULT_FRAGMENT_SHADER: &str = include_str!("./shaders/default.frag");
+pub const DEFAULT_VERTEX_SHADER: &str = include_str!("./shaders/default.vert");
+pub const DEFAULT_FRAGMENT_SHADER: &str = include_str!("./shaders/default.frag");
 
 enum UniformValue {
     Int(i32),
@@ -74,7 +73,7 @@ macro_rules! set_uniform {
 macro_rules! impl_uniform {
     ($primitive_type:ty, $uniform_value: path) => {
         impl Uniform for $primitive_type {
-            fn into_value(self) -> UniformValue {
+            fn into_uniform_value(self) -> UniformValue {
                 $uniform_value(self)
             }
         }
@@ -82,7 +81,7 @@ macro_rules! impl_uniform {
 }
 
 trait Uniform {
-    fn into_value(self) -> UniformValue;
+    fn into_uniform_value(self) -> UniformValue;
 }
 
 impl_uniform!(f32, UniformValue::Float);
@@ -134,7 +133,7 @@ impl Shader {
     #[allow(private_bounds)]
     pub fn set_uniform<U: Uniform>(&self, location: &CStr, value: U) {
         self.r#use();
-        let value = value.into_value();
+        let value = value.into_uniform_value();
 
         use UniformValue as V;
         match value {

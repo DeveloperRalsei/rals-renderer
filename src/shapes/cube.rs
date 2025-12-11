@@ -1,108 +1,136 @@
-use crate::VertexPT;
+use crate::VertexPNT;
 
-pub(super) const fn vertices(width: f32, height: f32, depth: f32) -> [VertexPT; 24] {
+pub(super) const fn vertices(w: f32, h: f32, d: f32) -> [VertexPNT; 24] {
+    let hw = w * 0.5;
+    let hh = h * 0.5;
+    let hd = d * 0.5;
+
     [
-        // front (z = +0.5)
-        VertexPT {
-            position: [-0.5 * width, -0.5 * height, 0.5 * depth],
+        // front (+Z)
+        VertexPNT {
+            position: [-hw, -hh, hd],
             tex_coords: [0.0, 0.0],
+            normal: [0.0, 0.0, 1.0],
         },
-        VertexPT {
-            position: [0.5 * width, -0.5 * height, 0.5 * depth],
+        VertexPNT {
+            position: [hw, -hh, hd],
             tex_coords: [1.0, 0.0],
+            normal: [0.0, 0.0, 1.0],
         },
-        VertexPT {
-            position: [0.5 * width, 0.5 * height, 0.5 * depth],
+        VertexPNT {
+            position: [hw, hh, hd],
             tex_coords: [1.0, 1.0],
+            normal: [0.0, 0.0, 1.0],
         },
-        VertexPT {
-            position: [-0.5 * width, 0.5 * height, 0.5 * depth],
+        VertexPNT {
+            position: [-hw, hh, hd],
             tex_coords: [0.0, 1.0],
+            normal: [0.0, 0.0, 1.0],
         },
-        // back (z = -0.5)
-        VertexPT {
-            position: [0.5 * width, -0.5 * height, -0.5 * depth],
+        // back (−Z)
+        VertexPNT {
+            position: [hw, -hh, -hd],
             tex_coords: [0.0, 0.0],
+            normal: [0.0, 0.0, -1.0],
         },
-        VertexPT {
-            position: [-0.5 * width, -0.5 * height, -0.5 * depth],
+        VertexPNT {
+            position: [-hw, -hh, -hd],
             tex_coords: [1.0, 0.0],
+            normal: [0.0, 0.0, -1.0],
         },
-        VertexPT {
-            position: [-0.5 * width, 0.5 * height, -0.5 * depth],
+        VertexPNT {
+            position: [-hw, hh, -hd],
             tex_coords: [1.0, 1.0],
+            normal: [0.0, 0.0, -1.0],
         },
-        VertexPT {
-            position: [0.5 * width, 0.5 * height, -0.5 * depth],
+        VertexPNT {
+            position: [hw, hh, -hd],
             tex_coords: [0.0, 1.0],
+            normal: [0.0, 0.0, -1.0],
         },
-        // left (x = -0.5)
-        VertexPT {
-            position: [-0.5 * width, -0.5 * height, -0.5 * depth],
+        // left (−X)
+        VertexPNT {
+            position: [-hw, -hh, -hd],
             tex_coords: [0.0, 0.0],
+            normal: [-1.0, 0.0, 0.0],
         },
-        VertexPT {
-            position: [-0.5 * width, -0.5 * height, 0.5 * depth],
+        VertexPNT {
+            position: [-hw, -hh, hd],
             tex_coords: [1.0, 0.0],
+            normal: [-1.0, 0.0, 0.0],
         },
-        VertexPT {
-            position: [-0.5 * width, 0.5 * height, 0.5 * depth],
+        VertexPNT {
+            position: [-hw, hh, hd],
             tex_coords: [1.0, 1.0],
+            normal: [-1.0, 0.0, 0.0],
         },
-        VertexPT {
-            position: [-0.5 * width, 0.5 * height, -0.5 * depth],
+        VertexPNT {
+            position: [-hw, hh, -hd],
             tex_coords: [0.0, 1.0],
+            normal: [-1.0, 0.0, 0.0],
         },
-        // right (x = +0.5)
-        VertexPT {
-            position: [0.5 * width, -0.5 * height, 0.5 * depth],
+        // right (+X)
+        VertexPNT {
+            position: [hw, -hh, hd],
             tex_coords: [0.0, 0.0],
+            normal: [1.0, 0.0, 0.0],
         },
-        VertexPT {
-            position: [0.5 * width, -0.5 * height, -0.5 * depth],
+        VertexPNT {
+            position: [hw, -hh, -hd],
             tex_coords: [1.0, 0.0],
+            normal: [1.0, 0.0, 0.0],
         },
-        VertexPT {
-            position: [0.5 * width, 0.5 * height, -0.5 * depth],
+        VertexPNT {
+            position: [hw, hh, -hd],
             tex_coords: [1.0, 1.0],
+            normal: [1.0, 0.0, 0.0],
         },
-        VertexPT {
-            position: [0.5 * width, 0.5 * height, 0.5 * depth],
+        VertexPNT {
+            position: [hw, hh, hd],
             tex_coords: [0.0, 1.0],
+            normal: [1.0, 0.0, 0.0],
         },
-        // top (y = +0.5)
-        VertexPT {
-            position: [-0.5 * width, 0.5 * height, 0.5 * depth],
+        // top (+Y)
+        VertexPNT {
+            position: [-hw, hh, hd],
             tex_coords: [0.0, 0.0],
+            normal: [0.0, 1.0, 0.0],
         },
-        VertexPT {
-            position: [0.5 * width, 0.5 * height, 0.5 * depth],
+        VertexPNT {
+            position: [hw, hh, hd],
             tex_coords: [1.0, 0.0],
+            normal: [0.0, 1.0, 0.0],
         },
-        VertexPT {
-            position: [0.5 * width, 0.5 * height, -0.5 * depth],
+        VertexPNT {
+            position: [hw, hh, -hd],
             tex_coords: [1.0, 1.0],
+            normal: [0.0, 1.0, 0.0],
         },
-        VertexPT {
-            position: [-0.5 * width, 0.5 * height, -0.5 * depth],
+        VertexPNT {
+            position: [-hw, hh, -hd],
             tex_coords: [0.0, 1.0],
+            normal: [0.0, 1.0, 0.0],
         },
-        // bottom (y = -0.5)
-        VertexPT {
-            position: [-0.5 * width, -0.5 * height, -0.5 * depth],
+        // bottom (−Y)
+        VertexPNT {
+            position: [-hw, -hh, -hd],
             tex_coords: [0.0, 0.0],
+            normal: [0.0, -1.0, 0.0],
         },
-        VertexPT {
-            position: [0.5 * width, -0.5 * height, -0.5 * depth],
+        VertexPNT {
+            position: [hw, -hh, -hd],
             tex_coords: [1.0, 0.0],
+            normal: [0.0, -1.0, 0.0],
         },
-        VertexPT {
-            position: [0.5 * width, -0.5 * height, 0.5 * depth],
+        VertexPNT {
+            position: [hw, -hh, hd],
             tex_coords: [1.0, 1.0],
+            normal: [0.0, -1.0, 0.0],
         },
-        VertexPT {
-            position: [-0.5 * width, -0.5 * height, 0.5 * depth],
+        VertexPNT {
+            position: [-hw, -hh, hd],
             tex_coords: [0.0, 1.0],
+            normal: [0.0, -1.0, 0.0],
         },
     ]
 }

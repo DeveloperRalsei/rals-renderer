@@ -3,6 +3,8 @@ use crate::{Mat4, Vec3, cross, look_at, normalize, ortho, perspective, vec3};
 pub trait Camera {
     fn view_matrix(&self) -> Mat4;
     fn proj_matrix(&self) -> Mat4;
+    /// uses in 3d fragment shader
+    fn pos(&self) -> Vec3;
 }
 
 pub enum PerpectiveCameraAction {
@@ -12,11 +14,14 @@ pub enum PerpectiveCameraAction {
     Right,
     Up,
     Down,
+    SpeedUp,
+    SpeedDown,
 }
 
 pub struct PerpectiveCamera {
     pub position: Vec3,
     pub movement_speed: f32,
+    pub faster_speed_amount: f32,
     pub sensitivity: f32,
     pub fov: f32,
     pub zoomed: bool,
@@ -49,6 +54,7 @@ impl PerpectiveCamera {
             sensitivity,
             fov,
             movement_speed,
+            faster_speed_amount: movement_speed + 10.,
             near: 0.1,
             far: 200.,
             zoomed: false,
@@ -131,9 +137,14 @@ impl Camera for PerpectiveCamera {
         };
         perspective(self.width / self.height, fov, self.near, self.far)
     }
+
+    fn pos(&self) -> Vec3 {
+        self.position
+    }
 }
 
 pub struct OrthographicCamera {
+    pub position: Vec3,
     pub width: f32,
     pub height: f32,
     pub near: f32,
@@ -141,8 +152,9 @@ pub struct OrthographicCamera {
 }
 
 impl OrthographicCamera {
-    pub fn new(width: f32, height: f32) -> Self {
+    pub fn new(width: f32, height: f32, position: Vec3) -> Self {
         Self {
+            position,
             width,
             height,
             near: -1.0,
@@ -158,5 +170,9 @@ impl Camera for OrthographicCamera {
 
     fn proj_matrix(&self) -> Mat4 {
         ortho(0., self.width, self.height, 0., self.near, self.far)
+    }
+
+    fn pos(&self) -> Vec3 {
+        self.position
     }
 }
