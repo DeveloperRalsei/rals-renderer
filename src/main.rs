@@ -1,8 +1,8 @@
 use std::{marker::PhantomData, path::PathBuf};
 
 use ralsy::{
-    ActorHandle, Geometry, Mesh, PerpectiveCamera, PointLight, Renderer, Scene, Shape2D, Shape3D,
-    SolidColor, Texture, Transformation, Window, WindowContext, vec3,
+    ActorHandle, Mesh, PerpectiveCamera, PointLight, Renderer, Scene, Shape3D, SolidColor, Texture,
+    Transformation, Window, WindowContext, vec3,
 };
 
 const RESOLUTION: (f32, f32) = (1366., 768.);
@@ -53,7 +53,7 @@ fn main() -> MainResult {
         SolidColor::White,
     );
 
-    let yellow_light = PointLight::new(
+    let light = PointLight::new(
         1.0,
         vec3(1., 1., 0.),
         Shape3D::Cube {
@@ -83,7 +83,7 @@ fn main() -> MainResult {
 
     scene.add_actor(grid);
 
-    let yellow_light_handle = scene.add_actor(yellow_light);
+    let light_handle = scene.add_actor(light);
     let sphere_handle = scene.add_actor(sphere);
     let cube_handle = scene.add_actor(cube);
 
@@ -92,18 +92,21 @@ fn main() -> MainResult {
         .unwrap()
         .translate(vec3(0.5, 0.5, 4.5));
     scene
-        .get_actor_mut(&yellow_light_handle)
+        .get_actor_mut(&light_handle)
         .unwrap()
         .translate(vec3(0.5, 3.5, 0.5));
     scene
         .get_actor_mut(&cube_handle)
         .unwrap()
         .translate(vec3(-0.5, 0.5, -4.5));
-    scene.get_actor_mut(&yellow_light_handle).unwrap().color = vec3(1., 1., 1.);
+    scene.get_actor_mut(&light_handle).unwrap().color = vec3(1., 1., 1.);
 
     window.open(|ctx, v_ctx| {
         handle_input(ctx, v_ctx, &mut camera);
         let time = ctx.glfw.get_time() as f32;
+        // Accessing using custom actor handle
+        // WARN: If the index value and the generic type doesn't match the item type that
+        // given via index the value will be [`Option::None`] value
         let light = scene
             .get_actor_mut::<PointLight<Shape3D>>(&ActorHandle(1, PhantomData))
             .unwrap();
@@ -117,6 +120,7 @@ fn main() -> MainResult {
         ));
         light.rotate(time, vec3(1., 1., 1.));
 
+        // Accessing using safe handle defined by scene itself
         let cube = scene.get_actor_mut(&cube_handle).unwrap();
         cube.transform.position.x = time.sin() * 10.;
 

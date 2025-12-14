@@ -54,4 +54,4 @@ impl<G: Geometry, M: Material> Transformation for Mesh<G, M> {
     }
 }
 
-impl<G: Geometry + 'static, M: Material + 'static> Node for Mesh<G, M> {}
+impl<G: Geometry, M: Material> Node for Mesh<G, M> {}

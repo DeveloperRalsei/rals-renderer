@@ -1,6 +1,6 @@
 use crate::{Shader, Vec4};
 
-pub trait Material {
+pub trait Material: 'static {
     fn apply(&self, shader: &Shader);
 }
 

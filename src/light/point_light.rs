@@ -50,4 +50,4 @@ impl<G: Geometry> Draw for PointLight<G> {
     }
 }
 
-impl<G: Geometry + 'static> Node for PointLight<G> {}
+impl<G: Geometry> Node for PointLight<G> {}

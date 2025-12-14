@@ -1,6 +1,6 @@
 use crate::{DrawBuffer, DrawType, Vertex, VertexP};
 
-pub trait Geometry {
+pub trait Geometry: 'static {
     fn draw_buffer(&self) -> DrawBuffer;
     fn draw_type(&self) -> DrawType;
     fn draw(&self) {

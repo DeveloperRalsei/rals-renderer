@@ -53,6 +53,7 @@ void main() {
             break;
         }
         case 1: { // Light
+            // Light doesn't get affect by itself
             FragColor = vec4(u_light.color, 1.0);
             break;
         }
