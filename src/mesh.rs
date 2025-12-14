@@ -1,4 +1,4 @@
-use crate::{Draw, Geometry, Material, Node, NodeKind, Shader, Transform, Transformation, Vec3};
+use crate::{Draw, Geometry, Material, Node, Shader, Transform, Transformation, Vec3};
 
 pub struct Mesh<G: Geometry, M: Material> {
     geometry: G,
@@ -54,8 +54,4 @@ impl<G: Geometry, M: Material> Transformation for Mesh<G, M> {
     }
 }
 
-impl<G: Geometry, M: Material> Node for Mesh<G, M> {
-    fn kind(&self) -> NodeKind {
-        NodeKind::Mesh
-    }
-}
+impl<G: Geometry + 'static, M: Material + 'static> Node for Mesh<G, M> {}

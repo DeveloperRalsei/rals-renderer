@@ -1,8 +1,8 @@
-use std::path::PathBuf;
+use std::{marker::PhantomData, path::PathBuf};
 
 use ralsy::{
-    Mesh, PerpectiveCamera, PointLight, Renderer, Scene, Shape3D, SolidColor, Texture, Window,
-    WindowContext, vec3,
+    ActorHandle, Geometry, Mesh, PerpectiveCamera, PointLight, Renderer, Scene, Shape2D, Shape3D,
+    SolidColor, Texture, Transformation, Window, WindowContext, vec3,
 };
 
 const RESOLUTION: (f32, f32) = (1366., 768.);
@@ -39,13 +39,13 @@ fn main() -> MainResult {
             .set_cursor_mode(glfw::CursorMode::Disabled);
     });
 
-    let mut camera = PerpectiveCamera::new(width, height, vec3(0., 1., 4.), 0.1, 60., 10.);
+    let mut camera = PerpectiveCamera::new(width, height, vec3(0., 1., 4.), 0.1, 60., 25.);
     let mut renderer = Renderer::new();
 
     let my_texture =
         Texture::<SolidColor>::new(&PathBuf::from("./resources/textures/container.jpg"), None)?;
 
-    let mut grid = Mesh::new(
+    let grid = Mesh::new(
         Shape3D::Grid3D {
             size: 30,
             spacing: 1.,
@@ -53,7 +53,7 @@ fn main() -> MainResult {
         SolidColor::White,
     );
 
-    let mut yellow_light = PointLight::new(
+    let yellow_light = PointLight::new(
         1.0,
         vec3(1., 1., 0.),
         Shape3D::Cube {
@@ -62,51 +62,63 @@ fn main() -> MainResult {
             depth: 1.,
         },
     );
-    let mut sphere = Mesh::new(
+    let sphere = Mesh::new(
         Shape3D::Sphere {
             resolution: 64,
             radius: 1.0,
         },
-        my_texture,
+        SolidColor::Sky,
     );
-    let mut cube = Mesh::new(
+
+    let cube = Mesh::new(
         Shape3D::Cube {
             width: 3.,
             height: 3.,
             depth: 3.,
         },
-        SolidColor::White,
+        my_texture,
     );
 
-    let mut scene = Scene::new();
+    let mut scene = Scene::default();
 
-    scene.add_actor(&mut grid);
+    scene.add_actor(grid);
 
-    let yellow_light_handle = scene.add_actor(&mut yellow_light);
-    let sphere_handle = scene.add_actor(&mut sphere);
-    let cube_handle = scene.add_actor(&mut cube);
+    let yellow_light_handle = scene.add_actor(yellow_light);
+    let sphere_handle = scene.add_actor(sphere);
+    let cube_handle = scene.add_actor(cube);
 
     scene
-        .get_actor(sphere_handle)
+        .get_actor_mut(&sphere_handle)
+        .unwrap()
         .translate(vec3(0.5, 0.5, 4.5));
     scene
-        .get_actor(yellow_light_handle)
+        .get_actor_mut(&yellow_light_handle)
+        .unwrap()
         .translate(vec3(0.5, 3.5, 0.5));
     scene
-        .get_actor(cube_handle)
+        .get_actor_mut(&cube_handle)
+        .unwrap()
         .translate(vec3(-0.5, 0.5, -4.5));
+    scene.get_actor_mut(&yellow_light_handle).unwrap().color = vec3(1., 1., 1.);
 
     window.open(|ctx, v_ctx| {
         handle_input(ctx, v_ctx, &mut camera);
         let time = ctx.glfw.get_time() as f32;
-        let light = scene.get_actor(yellow_light_handle);
+        let light = scene
+            .get_actor_mut::<PointLight<Shape3D>>(&ActorHandle(1, PhantomData))
+            .unwrap();
 
-        light.translate(vec3(
+        light.color = vec3(time.sin(), 1.0, time.cos());
+
+        light.transform.translate(vec3(
             time.sin() * 11.,
-            light.transform().position.y,
+            light.transform.position.y,
             time.cos() * 11.,
         ));
         light.rotate(time, vec3(1., 1., 1.));
+
+        let cube = scene.get_actor_mut(&cube_handle).unwrap();
+        cube.transform.position.x = time.sin() * 10.;
 
         renderer.render(&scene, &camera);
     });

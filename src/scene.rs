@@ -1,30 +1,33 @@
+use std::{any::Any, marker::PhantomData};
+
 use crate::{Draw, Node, Shader};
 
-#[derive(Clone, Copy)]
-pub struct ActorHandle(usize);
+pub struct ActorHandle<T: Node>(pub usize, pub PhantomData<T>);
 
 #[derive(Default)]
-pub struct Scene<'actors> {
-    actors: Vec<&'actors mut dyn Node>,
+pub struct Scene {
+    actors: Vec<Box<dyn Node>>,
 }
 
-impl<'actors> Scene<'actors> {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn add_actor<N: Node + 'actors>(&mut self, actor: &'actors mut N) -> ActorHandle {
-        let handle = ActorHandle(self.actors.len());
-        self.actors.push(actor);
+impl Scene {
+    pub fn add_actor<N: Node + 'static>(&mut self, actor: N) -> ActorHandle<N> {
+        let handle = ActorHandle(self.actors.len(), PhantomData);
+        self.actors.push(Box::new(actor));
         handle
     }
 
-    pub fn get_actor(&mut self, handle: ActorHandle) -> &mut dyn Node {
-        self.actors[handle.0]
+    pub fn get_actor<N: Node + 'static>(&self, handle: &ActorHandle<N>) -> Option<&N> {
+        let actor = &**self.actors.get(handle.0)?;
+        <dyn Any>::downcast_ref(actor)
+    }
+
+    pub fn get_actor_mut<N: Node + 'static>(&mut self, handle: &ActorHandle<N>) -> Option<&mut N> {
+        let actor = &mut **self.actors.get_mut(handle.0)?;
+        <dyn Any>::downcast_mut(actor)
     }
 }
 
-impl Draw for Scene<'_> {
+impl Draw for Scene {
     fn draw(&self, shader: &Shader) {
         for actor in &self.actors {
             let model = actor.model_matrix();

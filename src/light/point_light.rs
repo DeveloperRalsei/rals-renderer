@@ -1,6 +1,4 @@
-use crate::{
-    Draw, Geometry, LightKind, MaterialDrawKind, Node, NodeKind, Transform, Transformation, Vec3,
-};
+use crate::{Draw, Geometry, LightKind, MaterialDrawKind, Node, Transform, Transformation, Vec3};
 
 pub struct PointLight<G: Geometry> {
     pub intensity: f32,
@@ -52,8 +50,4 @@ impl<G: Geometry> Draw for PointLight<G> {
     }
 }
 
-impl<G: Geometry> Node for PointLight<G> {
-    fn kind(&self) -> NodeKind {
-        NodeKind::Light
-    }
-}
+impl<G: Geometry + 'static> Node for PointLight<G> {}

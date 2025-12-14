@@ -1,3 +1,5 @@
+use std::any::Any;
+
 use crate::{Camera, Mat4, Shader, Vec3, vec3};
 
 pub trait Transformation {
@@ -64,14 +66,7 @@ pub trait Draw {
     fn draw(&self, shader: &Shader);
 }
 
-pub enum NodeKind {
-    Mesh,
-    Light,
-}
-
-pub trait Node: Draw + Transformation {
-    fn kind(&self) -> NodeKind;
-}
+pub trait Node: Draw + Transformation + Any + 'static {}
 
 pub struct Renderer {
     shader: Shader,
