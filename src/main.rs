@@ -1,8 +1,8 @@
 use std::{marker::PhantomData, path::PathBuf};
 
 use ralsy::{
-    ActorHandle, Mesh, PerpectiveCamera, PointLight, Renderer, Scene, Shape3D, SolidColor, Texture,
-    Transformation, Window, WindowContext, vec3,
+    ActorHandle, BasicMaterial, Mesh, PerpectiveCamera, PointLight, Renderer, RendererSettings,
+    Scene, Shape3D, SolidColor, Texture, Transformation, Window, WindowContext, vec3, vec4,
 };
 
 const RESOLUTION: (f32, f32) = (1366., 768.);
@@ -11,11 +11,13 @@ struct AppContext {
     last_x: f32,
     last_y: f32,
     first_mouse: bool,
+    renderer: Option<Renderer>,
 }
 
 type MainResult = Result<(), Box<dyn std::error::Error>>;
 fn main() -> MainResult {
     let (width, height) = RESOLUTION;
+
     let mut window = match Window::new_fullscreen(
         width as u32,
         height as u32,
@@ -24,23 +26,30 @@ fn main() -> MainResult {
             last_x: width / 2.,
             last_y: height / 2.,
             first_mouse: true,
+            renderer: None,
         },
     ) {
         Ok(app) => app,
         Err(err) => panic!("\x1b[31mError\x1b[0m: {err}"),
     };
 
-    window.config(|window_ctx, _| {
+    window.config(|window_ctx, values_ctx| {
         window_ctx
             .window
             .set_cursor_pos(width as f64 / 2., height as f64 / 2.);
         window_ctx
             .window
             .set_cursor_mode(glfw::CursorMode::Disabled);
+
+        let settings = RendererSettings {
+            ambient_color: vec3(0.1, 0.1, 0.1),
+            use_lighting: true,
+        };
+        let renderer = Renderer::new_with_settings(settings);
+        values_ctx.renderer = Some(renderer);
     });
 
     let mut camera = PerpectiveCamera::new(width, height, vec3(0., 1., 4.), 0.1, 60., 25.);
-    let mut renderer = Renderer::new();
 
     let my_texture =
         Texture::<SolidColor>::new(&PathBuf::from("./resources/textures/container.jpg"), None)?;
@@ -50,12 +59,17 @@ fn main() -> MainResult {
             size: 30,
             spacing: 1.,
         },
-        SolidColor::White,
+        BasicMaterial {
+            color: vec4(1.0, 1.0, 1.0, 1.0),
+            diffuse: vec3(1.0, 1.0, 1.0),
+            specular: vec3(0., 0., 0.),
+            shininess: 1.,
+        },
     );
 
     let light = PointLight::new(
-        1.0,
-        vec3(1., 1., 0.),
+        1.2,
+        vec4(1., 1., 1., 1.),
         Shape3D::Cube {
             width: 1.,
             height: 1.,
@@ -64,10 +78,10 @@ fn main() -> MainResult {
     );
     let sphere = Mesh::new(
         Shape3D::Sphere {
-            resolution: 64,
+            resolution: 20,
             radius: 1.0,
         },
-        SolidColor::Sky,
+        SolidColor::LightGreen,
     );
 
     let cube = Mesh::new(
@@ -99,7 +113,6 @@ fn main() -> MainResult {
         .get_actor_mut(&cube_handle)
         .unwrap()
         .translate(vec3(-0.5, 0.5, -4.5));
-    scene.get_actor_mut(&light_handle).unwrap().color = vec3(1., 1., 1.);
 
     window.open(|ctx, v_ctx| {
         handle_input(ctx, v_ctx, &mut camera);
@@ -111,7 +124,7 @@ fn main() -> MainResult {
             .get_actor_mut::<PointLight<Shape3D>>(&ActorHandle(1, PhantomData))
             .unwrap();
 
-        light.color = vec3(time.sin(), 1.0, time.cos());
+        light.color = vec4(time.sin(), 0.5, time.sin(), 1.0);
 
         light.transform.translate(vec3(
             time.sin() * 11.,
@@ -122,9 +135,9 @@ fn main() -> MainResult {
 
         // Accessing using safe handle defined by scene itself
         let cube = scene.get_actor_mut(&cube_handle).unwrap();
-        cube.transform.position.x = time.sin() * 10.;
+        cube.transform.position.y = time.sin() * 10.;
 
-        renderer.render(&scene, &camera);
+        v_ctx.renderer.as_mut().unwrap().render(&scene, &camera);
     });
 
     Ok(())
@@ -144,6 +157,10 @@ fn handle_input(
         match event {
             WindowEvent::Key(Key::Escape | Key::Q, _, _, _) => {
                 window_ctx.window.set_should_close(true);
+            }
+            WindowEvent::Key(Key::T, _, Action::Press, _) => {
+                let use_lighting = values_ctx.renderer.as_ref().unwrap().settings.use_lighting;
+                values_ctx.renderer.as_mut().unwrap().settings.use_lighting = !use_lighting;
             }
             WindowEvent::Key(Key::R, _, _, _) => camera.position = vec3(0., 0., 0.),
             WindowEvent::MouseButton(MouseButton::Button2, action, _) => {

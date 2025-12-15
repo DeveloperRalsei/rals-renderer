@@ -1,49 +1,51 @@
-use crate::{Shader, Vec4};
+use crate::{DrawKind, Shader, Vec3, Vec4, vec3, vec4};
 
 pub trait Material: 'static {
     fn apply(&self, shader: &Shader);
 }
 
-pub enum MaterialDrawKind {
-    Basic,
-    Texture,
-    Light,
+pub struct BasicMaterial {
+    pub color: Vec4,
+    pub diffuse: Vec3,
+    pub specular: Vec3,
+    pub shininess: f32,
 }
 
-impl MaterialDrawKind {
-    pub(crate) fn into_shader_integer(self) -> i32 {
-        match self {
-            Self::Basic => 0,
-            Self::Light => 1,
-            Self::Texture => 2,
+impl Default for BasicMaterial {
+    fn default() -> Self {
+        Self {
+            color: vec4(1.0, 1.0, 1.0, 1.0),
+            diffuse: vec3(1.0, 1.0, 1.0),
+            specular: vec3(1.0, 1.0, 1.0),
+            shininess: 32.,
         }
     }
 }
 
-pub struct BasicMaterial {
-    pub color: Vec4,
-}
-
 impl BasicMaterial {
-    pub fn new() -> Self {
+    pub fn new(color: Vec4, diffuse: Vec3, specular: Vec3, shininess: f32) -> Self {
         Self {
-            color: Vec4::new(1., 1., 1., 1.),
+            color,
+            diffuse,
+            specular,
+            shininess,
         }
     }
     pub fn solid_color(r: f32, g: f32, b: f32, a: f32) -> Self {
         Self {
-            color: Vec4::new(r, g, b, a),
+            color: vec4(r, g, b, a),
+            ..Default::default()
         }
     }
 }
 
 impl Material for BasicMaterial {
     fn apply(&self, shader: &Shader) {
-        shader.set_uniform(
-            c"u_materialDrawKind",
-            MaterialDrawKind::Basic.into_shader_integer(),
-        );
+        shader.set_uniform(c"u_drawKind", DrawKind::Basic.into_shader_integer());
         shader.set_uniform(c"u_material.color", self.color);
+        shader.set_uniform(c"u_material.diffuse", self.diffuse);
+        shader.set_uniform(c"u_material.specular", self.specular);
+        shader.set_uniform(c"u_material.shininess", self.shininess);
     }
 }
 

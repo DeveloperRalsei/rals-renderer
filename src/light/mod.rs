@@ -2,6 +2,7 @@ mod point_light;
 
 pub use point_light::*;
 
+#[derive(Clone, Copy)]
 pub enum LightKind {
     PointLight,
     DirectionalLight,
@@ -16,4 +17,8 @@ impl LightKind {
             Self::Spotlight => 2,
         }
     }
+}
+
+pub trait Light {
+    fn kind(&self) -> LightKind;
 }

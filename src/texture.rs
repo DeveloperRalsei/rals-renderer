@@ -2,9 +2,8 @@ use std::path::Path;
 
 use gl::types::GLuint;
 
-use crate::{Material, MaterialDrawKind, Shader};
+use crate::{DrawKind, Material, Shader};
 
-#[derive(Clone, Copy)]
 pub struct Texture<Mask: Material> {
     id: GLuint,
     mask: Option<Mask>,
@@ -28,10 +27,7 @@ impl<M: Material> Texture<M> {
 
 impl<M: Material> Material for Texture<M> {
     fn apply(&self, shader: &Shader) {
-        shader.set_uniform(
-            c"u_materialDrawKind",
-            MaterialDrawKind::Texture.into_shader_integer(),
-        );
+        shader.set_uniform(c"u_drawKind", DrawKind::Texture.into_shader_integer());
         shader.set_uniform(c"u_texture.diffuse0", 0);
         if let Some(ref mask) = self.mask {
             mask.apply(shader);

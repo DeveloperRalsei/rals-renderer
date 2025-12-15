@@ -51,7 +51,7 @@ impl<V> Window<V> {
     /// Use this after initialize a window
     pub fn config<F>(&mut self, config_cb: F)
     where
-        F: Fn(&mut WindowContext, &mut V),
+        F: FnOnce(&mut WindowContext, &mut V),
     {
         config_cb(&mut self.ctx, &mut self.values)
     }
