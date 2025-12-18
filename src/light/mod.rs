@@ -1,6 +1,10 @@
+mod directional_light;
 mod point_light;
 
+pub use directional_light::*;
 pub use point_light::*;
+
+use crate::{Actor, Uniform, UniformValue};
 
 #[derive(Clone, Copy)]
 pub enum LightKind {
@@ -9,16 +13,16 @@ pub enum LightKind {
     Spotlight,
 }
 
-impl LightKind {
-    pub(crate) fn into_shader_integer(self) -> i32 {
+impl Uniform for LightKind {
+    fn into_uniform_value(self) -> UniformValue {
         match self {
-            Self::PointLight => 0,
-            Self::DirectionalLight => 1,
-            Self::Spotlight => 2,
+            Self::PointLight => UniformValue::Int(0),
+            Self::DirectionalLight => UniformValue::Int(1),
+            Self::Spotlight => UniformValue::Int(2),
         }
     }
 }
 
-pub trait Light {
+pub trait Light: Actor {
     fn kind(&self) -> LightKind;
 }

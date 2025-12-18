@@ -1,6 +1,7 @@
 use crate::{DrawBuffer, DrawType, Geometry, GeometryObj};
 
 mod circle;
+mod crosshair;
 mod cube;
 mod grid2d;
 mod grid3d;
@@ -14,6 +15,7 @@ pub enum Shape2D {
     Plane { width: f32, height: f32 },
     Circle { resolution: usize, radius: f32 },
     Grid2D { size: u32, spacing: f32 },
+    Crosshair { size: f32 },
 }
 
 #[derive(Clone, Copy)]
@@ -73,6 +75,11 @@ impl Shape2D {
             S::Grid2D { size, spacing } => GeometryObj::new(
                 &grid2d::vertices(size as i32, spacing),
                 None,
+                DrawType::Lines,
+            ),
+            S::Crosshair { size } => GeometryObj::new(
+                &crosshair::vertices(size),
+                Some(&crosshair::indices()),
                 DrawType::Lines,
             ),
         }

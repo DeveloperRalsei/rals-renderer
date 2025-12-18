@@ -1,27 +1,27 @@
 use std::{any::Any, marker::PhantomData};
 
-use crate::{Draw, Node, Shader};
+use crate::{Actor, Draw, Shader};
 
-pub struct ActorHandle<T: Node>(pub usize, pub PhantomData<T>);
+pub struct ActorHandle<T: Actor>(pub usize, pub PhantomData<T>);
 
 #[derive(Default)]
 pub struct Scene {
-    actors: Vec<Box<dyn Node>>,
+    actors: Vec<Box<dyn Actor>>,
 }
 
 impl Scene {
-    pub fn add_actor<N: Node>(&mut self, actor: N) -> ActorHandle<N> {
+    pub fn add_actor<A: Actor>(&mut self, actor: A) -> ActorHandle<A> {
         let handle = ActorHandle(self.actors.len(), PhantomData);
         self.actors.push(Box::new(actor));
         handle
     }
 
-    pub fn get_actor<N: Node>(&self, handle: &ActorHandle<N>) -> Option<&N> {
+    pub fn get_actor<A: Actor>(&self, handle: &ActorHandle<A>) -> Option<&A> {
         let actor = &**self.actors.get(handle.0)?;
-        <dyn Any>::downcast_ref::<N>(actor)
+        <dyn Any>::downcast_ref::<A>(actor)
     }
 
-    pub fn get_actor_mut<N: Node>(&mut self, handle: &ActorHandle<N>) -> Option<&mut N> {
+    pub fn get_actor_mut<N: Actor>(&mut self, handle: &ActorHandle<N>) -> Option<&mut N> {
         let actor = &mut **self.actors.get_mut(handle.0)?;
         <dyn Any>::downcast_mut::<N>(actor)
     }

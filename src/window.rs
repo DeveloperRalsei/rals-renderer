@@ -1,3 +1,4 @@
+use crate::Vec4;
 use glfw::{Context, GlfwReceiver, WindowEvent, WindowMode};
 
 #[derive(Debug)]
@@ -18,6 +19,7 @@ pub struct Window<V> {
     values: V,
 }
 
+const DEFAULT_CLEAR_COLOR: Vec4 = Vec4::new(0.0, 0.0, 0.0, 1.0);
 impl<V> Window<V> {
     pub fn new(width: u32, height: u32, title: &str, values: V) -> Result<Self, glfw::InitError> {
         let mut glfw = glfw::init_no_callbacks()?;
@@ -28,7 +30,7 @@ impl<V> Window<V> {
         window.make_current();
 
         Self::initialize_input_polling_events(&mut window);
-        Self::initialize_opengl(&mut glfw, width, height);
+        Self::initialize_opengl(&mut glfw, width, height, DEFAULT_CLEAR_COLOR);
         Self::initialize_window(&mut window);
 
         Ok(Self {
@@ -43,6 +45,7 @@ impl<V> Window<V> {
                 glfw,
                 events_reciever: events_rec,
                 delta: 0.,
+                clear_color: DEFAULT_CLEAR_COLOR,
             },
             values,
         })
@@ -78,7 +81,7 @@ impl<V> Window<V> {
         window.make_current();
 
         Self::initialize_input_polling_events(&mut window);
-        Self::initialize_opengl(&mut glfw, width, height);
+        Self::initialize_opengl(&mut glfw, width, height, DEFAULT_CLEAR_COLOR);
         Self::initialize_window(&mut window);
 
         Ok(Self {
@@ -93,12 +96,13 @@ impl<V> Window<V> {
                 glfw,
                 events_reciever: events_rec,
                 delta: 0.,
+                clear_color: DEFAULT_CLEAR_COLOR,
             },
             values,
         })
     }
 
-    fn initialize_opengl(glfw: &mut glfw::Glfw, width: u32, height: u32) {
+    fn initialize_opengl(glfw: &mut glfw::Glfw, width: u32, height: u32, clear_color: Vec4) {
         gl::load_with(|proc_name| {
             glfw.get_proc_address_raw(proc_name)
                 .expect("Failed to initialize OpenGL") as *const _
@@ -106,7 +110,7 @@ impl<V> Window<V> {
 
         unsafe {
             gl::Viewport(0, 0, width as i32, height as i32);
-            gl::ClearColor(0.0, 0.0, 0.0, 0.0);
+            gl::ClearColor(clear_color.x, clear_color.y, clear_color.z, clear_color.w);
             gl::Enable(gl::DEPTH_TEST);
             gl::Enable(gl::BLEND);
             gl::BlendFunc(gl::SRC_ALPHA, gl::ONE_MINUS_SRC_ALPHA)
@@ -129,6 +133,13 @@ impl<V> Window<V> {
             .window_hint(WindowHint::OpenGlProfile(OpenGlProfileHint::Any));
     }
 
+    pub fn set_clear_color(&mut self, color: Vec4) {
+        self.ctx.clear_color = color;
+        unsafe {
+            gl::ClearColor(color.x, color.y, color.z, color.w);
+        }
+    }
+
     pub fn open<F>(&mut self, mut draw_cb: F)
     where
         F: FnMut(&mut WindowContext, &mut V),
@@ -144,6 +155,8 @@ impl<V> Window<V> {
             self.ctx.glfw.poll_events();
 
             unsafe {
+                let clear_color = self.ctx.clear_color;
+                gl::ClearColor(clear_color.x, clear_color.y, clear_color.z, clear_color.w);
                 gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
             }
 
@@ -174,4 +187,5 @@ pub struct WindowContext {
     pub events_reciever: EventsReciever,
     pub metadata: WindowMetadata,
     pub delta: f32,
+    pub clear_color: Vec4,
 }

@@ -33,7 +33,7 @@ impl std::fmt::Display for ProgramLinkError {
 pub const DEFAULT_VERTEX_SHADER: &str = include_str!("./shaders/default.vert");
 pub const DEFAULT_FRAGMENT_SHADER: &str = include_str!("./shaders/default.frag");
 
-enum UniformValue {
+pub enum UniformValue {
     Int(i32),
     Float(f32),
     Bool(bool),
@@ -80,7 +80,7 @@ macro_rules! impl_uniform {
     };
 }
 
-trait Uniform {
+pub trait Uniform {
     fn into_uniform_value(self) -> UniformValue;
 }
 
@@ -130,7 +130,6 @@ impl Shader {
         }
     }
 
-    #[allow(private_bounds)]
     pub fn set_uniform<U: Uniform>(&self, location: &CStr, value: U) {
         self.r#use();
         let value = value.into_uniform_value();

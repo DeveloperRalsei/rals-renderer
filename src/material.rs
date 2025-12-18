@@ -41,7 +41,7 @@ impl BasicMaterial {
 
 impl Material for BasicMaterial {
     fn apply(&self, shader: &Shader) {
-        shader.set_uniform(c"u_drawKind", DrawKind::Basic.into_shader_integer());
+        shader.set_uniform(c"u_drawKind", DrawKind::Basic);
         shader.set_uniform(c"u_material.color", self.color);
         shader.set_uniform(c"u_material.diffuse", self.diffuse);
         shader.set_uniform(c"u_material.specular", self.specular);

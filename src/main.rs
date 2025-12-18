@@ -1,8 +1,8 @@
-use std::{marker::PhantomData, path::PathBuf};
-
+use glfw::MouseButton;
 use ralsy::{
-    ActorHandle, BasicMaterial, Mesh, PerpectiveCamera, PointLight, Renderer, RendererSettings,
-    Scene, Shape3D, SolidColor, Texture, Transformation, Window, WindowContext, vec3, vec4,
+    BasicMaterial, DirectionalLight, Mesh, OrthographicCamera, PerpectiveCamera, PointLight,
+    Renderer, Renderer3D, RendererSettings, Scene, Shape2D, Shape3D, SolidColor, Texture,
+    Transformation, Window, WindowContext, vec3, vec4,
 };
 
 const RESOLUTION: (f32, f32) = (1366., 768.);
@@ -11,7 +11,7 @@ struct AppContext {
     last_x: f32,
     last_y: f32,
     first_mouse: bool,
-    renderer: Option<Renderer>,
+    renderer: Option<Renderer3D>,
 }
 
 type MainResult = Result<(), Box<dyn std::error::Error>>;
@@ -42,21 +42,26 @@ fn main() -> MainResult {
             .set_cursor_mode(glfw::CursorMode::Disabled);
 
         let settings = RendererSettings {
-            ambient_color: vec3(0.1, 0.1, 0.1),
+            ambient_color: vec3(0.3, 0.3, 0.3),
             use_lighting: true,
         };
-        let renderer = Renderer::new_with_settings(settings);
+        let renderer = Renderer3D::with_settings(settings);
         values_ctx.renderer = Some(renderer);
     });
 
     let mut camera = PerpectiveCamera::new(width, height, vec3(0., 1., 4.), 0.1, 60., 25.);
+    let gui_camera = OrthographicCamera::new(width, height, vec3(0.0, 0.0, 1.0));
 
-    let my_texture =
-        Texture::<SolidColor>::new(&PathBuf::from("./resources/textures/container.jpg"), None)?;
+    let mut crosshair = Mesh::new(Shape2D::Crosshair { size: 10. }, SolidColor::White);
+
+    crosshair.transform.position = vec3(width / 2., height / 2., 1.0);
+
+    let mut my_texture = Texture::new("./resources/textures/container2.png")?;
+    my_texture.add_specular("./resources/textures/container2_specular.png")?;
 
     let grid = Mesh::new(
         Shape3D::Grid3D {
-            size: 30,
+            size: 100,
             spacing: 1.,
         },
         BasicMaterial {
@@ -68,17 +73,20 @@ fn main() -> MainResult {
     );
 
     let light = PointLight::new(
-        1.2,
-        vec4(1., 1., 1., 1.),
+        1.0,
+        vec3(1.0, 1.0, 1.0),
         Shape3D::Cube {
-            width: 1.,
-            height: 1.,
-            depth: 1.,
+            width: 1.0,
+            height: 1.0,
+            depth: 1.0,
         },
     );
+
+    let dir_light = DirectionalLight::new(vec3(1.0, 1.0, 1.0), vec3(0.0, -1.0, 0.0));
+
     let sphere = Mesh::new(
         Shape3D::Sphere {
-            resolution: 20,
+            resolution: 64,
             radius: 1.0,
         },
         SolidColor::LightGreen,
@@ -86,9 +94,18 @@ fn main() -> MainResult {
 
     let cube = Mesh::new(
         Shape3D::Cube {
-            width: 3.,
-            height: 3.,
-            depth: 3.,
+            width: 1.,
+            height: 1.,
+            depth: 1.,
+        },
+        SolidColor::Gray,
+    );
+
+    let container = Mesh::new(
+        Shape3D::Cube {
+            width: 2.,
+            height: 2.,
+            depth: 2.,
         },
         my_texture,
     );
@@ -96,10 +113,15 @@ fn main() -> MainResult {
     let mut scene = Scene::default();
 
     scene.add_actor(grid);
+    scene.add_actor(dir_light);
 
     let light_handle = scene.add_actor(light);
     let sphere_handle = scene.add_actor(sphere);
     let cube_handle = scene.add_actor(cube);
+    let container_handle = scene.add_actor(container);
+
+    let mut gui_scene = Scene::default();
+    gui_scene.add_actor(crosshair);
 
     scene
         .get_actor_mut(&sphere_handle)
@@ -113,31 +135,34 @@ fn main() -> MainResult {
         .get_actor_mut(&cube_handle)
         .unwrap()
         .translate(vec3(-0.5, 0.5, -4.5));
+    scene
+        .get_actor_mut(&container_handle)
+        .unwrap()
+        .transform
+        .position
+        .y += 1.5;
 
     window.open(|ctx, v_ctx| {
         handle_input(ctx, v_ctx, &mut camera);
         let time = ctx.glfw.get_time() as f32;
-        // Accessing using custom actor handle
-        // WARN: If the index value and the generic type doesn't match the item type that
-        // given via index the value will be [`Option::None`] value
-        let light = scene
-            .get_actor_mut::<PointLight<Shape3D>>(&ActorHandle(1, PhantomData))
-            .unwrap();
+        let light = scene.get_actor_mut(&light_handle).unwrap();
 
-        light.color = vec4(time.sin(), 0.5, time.sin(), 1.0);
+        light.color = vec3(time.sin(), 0.5, time.cos());
 
-        light.transform.translate(vec3(
-            time.sin() * 11.,
-            light.transform.position.y,
-            time.cos() * 11.,
-        ));
-        light.rotate(time, vec3(1., 1., 1.));
+        light.transform.rotation.x = time.cos();
+        light.transform.rotation.z = time.sin();
 
-        // Accessing using safe handle defined by scene itself
+        light.translate(vec3(time.sin() * 8., 5.0, time.cos() * 8.));
+
         let cube = scene.get_actor_mut(&cube_handle).unwrap();
         cube.transform.position.y = time.sin() * 10.;
 
         v_ctx.renderer.as_mut().unwrap().render(&scene, &camera);
+        v_ctx
+            .renderer
+            .as_mut()
+            .unwrap()
+            .render(&gui_scene, &gui_camera);
     });
 
     Ok(())
@@ -148,7 +173,7 @@ fn handle_input(
     values_ctx: &mut AppContext,
     camera: &mut PerpectiveCamera,
 ) {
-    use glfw::{Action, Key, MouseButton, WindowEvent};
+    use glfw::{Action, Key, WindowEvent};
 
     process_camera_keyboard_inputs(window_ctx, camera);
     process_camera_mouse_inputs(window_ctx.window.get_cursor_pos(), values_ctx, camera);

@@ -1,17 +1,24 @@
 use std::any::Any;
 
-use crate::{Camera, Mat4, Shader, Vec3, vec3};
+use crate::{Camera, Mat4, Shader, Uniform, UniformValue, Vec3, vec3};
 
 pub trait Transformation {
-    fn translate(&mut self, location: Vec3);
-    fn rotate(&mut self, angle: f32, axis: Vec3);
-    fn scale(&mut self, size: Vec3);
-
-    fn transform(&self) -> &Transform;
+    fn translate(&mut self, location: Vec3) {
+        self.transform_mut().translate(location);
+    }
+    fn rotate(&mut self, angle: f32, axis: Vec3) {
+        self.transform_mut().rotate(angle, axis);
+    }
+    fn scale(&mut self, size: Vec3) {
+        self.transform_mut().scale(size);
+    }
 
     fn model_matrix(&self) -> Mat4 {
         self.transform().model_matrix()
     }
+
+    fn transform_mut(&mut self) -> &mut Transform;
+    fn transform(&self) -> &Transform;
 }
 
 pub struct Transform {
@@ -58,6 +65,10 @@ impl Transformation for Transform {
     fn transform(&self) -> &Transform {
         self
     }
+
+    fn transform_mut(&mut self) -> &mut Transform {
+        self
+    }
 }
 
 pub trait Draw {
@@ -71,21 +82,26 @@ pub enum DrawKind {
     Light,
 }
 
-impl DrawKind {
-    pub(crate) fn into_shader_integer(self) -> i32 {
+impl Uniform for DrawKind {
+    fn into_uniform_value(self) -> crate::UniformValue {
         match self {
-            Self::Basic => 0,
-            Self::Light => 1,
-            Self::Texture => 2,
+            Self::Basic => UniformValue::Int(0),
+            Self::Texture => UniformValue::Int(1),
+            Self::Light => UniformValue::Int(2),
         }
     }
 }
 
-pub trait Node: Draw + Transformation + Any + 'static {}
+pub trait Actor: Draw + Transformation + Any + 'static {}
 
 pub struct RendererSettings {
     pub ambient_color: Vec3,
     pub use_lighting: bool,
+}
+
+pub trait Renderer {
+    fn render<A: Draw, C: Camera>(&self, drawable_item: &A, camera: &C);
+    fn config(&self);
 }
 
 impl Default for RendererSettings {
@@ -98,14 +114,14 @@ impl Default for RendererSettings {
 }
 
 #[derive(Default)]
-pub struct Renderer {
+pub struct Renderer3D {
     pub settings: RendererSettings,
 
     shader: Shader,
 }
 
-impl Renderer {
-    pub fn new_with_settings(settings: RendererSettings) -> Self {
+impl Renderer3D {
+    pub fn with_settings(settings: RendererSettings) -> Self {
         Self {
             settings,
             shader: Shader::default(),
@@ -115,19 +131,13 @@ impl Renderer {
     pub fn with_shader(shader: Shader) -> Self {
         Self {
             shader,
-            ..Default::default()
+            settings: RendererSettings::default(),
         }
     }
+}
 
-    fn use_settings(&self) {
-        self.shader
-            .set_uniform(c"u_material.ambient", self.settings.ambient_color);
-
-        self.shader
-            .set_uniform(c"u_flags.useLighting", self.settings.use_lighting);
-    }
-
-    pub fn render<N: Draw, C: Camera>(&mut self, node: &N, camera: &C) {
+impl Renderer for Renderer3D {
+    fn render<N: Draw, C: Camera>(&self, node: &N, camera: &C) {
         let view = camera.view_matrix();
         let proj = camera.proj_matrix();
 
@@ -135,8 +145,16 @@ impl Renderer {
         self.shader.set_uniform(c"view", view);
         self.shader.set_uniform(c"proj", proj);
 
-        self.use_settings();
+        self.config();
 
         node.draw(&self.shader)
+    }
+
+    fn config(&self) {
+        self.shader
+            .set_uniform(c"u_material.ambient", self.settings.ambient_color);
+
+        self.shader
+            .set_uniform(c"u_flags.useLighting", self.settings.use_lighting);
     }
 }

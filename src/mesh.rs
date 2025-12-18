@@ -1,4 +1,4 @@
-use crate::{Draw, Geometry, Material, Node, Shader, Transform, Transformation, Vec3};
+use crate::{Actor, Draw, Geometry, Material, Shader, Transform, Transformation};
 
 pub struct Mesh<G: Geometry, M: Material> {
     geometry: G,
@@ -37,21 +37,13 @@ where
 }
 
 impl<G: Geometry, M: Material> Transformation for Mesh<G, M> {
-    fn translate(&mut self, location: Vec3) {
-        self.transform.translate(location);
-    }
-
-    fn rotate(&mut self, angle: f32, axis: Vec3) {
-        self.transform.rotate(angle, axis);
-    }
-
-    fn scale(&mut self, size: Vec3) {
-        self.transform.scale(size);
-    }
-
     fn transform(&self) -> &Transform {
         &self.transform
     }
+
+    fn transform_mut(&mut self) -> &mut Transform {
+        &mut self.transform
+    }
 }
 
-impl<G: Geometry, M: Material> Node for Mesh<G, M> {}
+impl<G: Geometry, M: Material> Actor for Mesh<G, M> {}
