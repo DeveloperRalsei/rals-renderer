@@ -41,5 +41,7 @@ impl Draw for Scene {
 
             actor.draw(shader);
         }
+
+        // shader.set_uniform(c"u_nr_of_lights", lights_count);
     }
 }

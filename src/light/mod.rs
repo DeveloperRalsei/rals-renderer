@@ -21,7 +21,8 @@ pub enum LightKind {
     Spotlight {
         position: Vec3,
         direction: Vec3,
-        cut_of: f32,
+        cutoff: f32,
+        outer_cutoff: f32,
     },
 }
 

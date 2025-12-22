@@ -6,13 +6,14 @@ use crate::{
 pub struct SpotLight<G: Geometry> {
     pub transform: Transform,
     pub cutoff: f32,
+    pub outer_cutoff: f32,
     pub color: Vec3,
 
     geometry: G,
 }
 
 impl<G: Geometry> SpotLight<G> {
-    pub fn new(cutoff: f32, direction: Vec3, color: Vec3, geometry: G) -> Self {
+    pub fn new(cutoff: f32, outer_cutoff: f32, direction: Vec3, color: Vec3, geometry: G) -> Self {
         Self {
             transform: Transform {
                 rotation: normalize(&direction),
@@ -20,6 +21,7 @@ impl<G: Geometry> SpotLight<G> {
             },
             color,
             cutoff: cutoff.to_radians().cos(),
+            outer_cutoff: outer_cutoff.to_radians().cos(),
             geometry,
         }
     }
@@ -57,6 +59,7 @@ impl<G: Geometry> Draw for SpotLight<G> {
         shader.set_uniform(c"u_light.specular", lighting_color);
 
         shader.set_uniform(c"u_light.cutoff", self.cutoff);
+        shader.set_uniform(c"u_light.outer_cutoff", self.outer_cutoff);
         shader.set_uniform(c"u_light.direction", self.transform.rotation);
 
         self.geometry.draw();
@@ -68,7 +71,8 @@ impl<G: Geometry> Light for SpotLight<G> {
         LightKind::Spotlight {
             direction: self.transform.rotation,
             position: self.transform.position,
-            cut_of: self.cutoff,
+            cutoff: self.cutoff,
+            outer_cutoff: self.outer_cutoff,
         }
     }
 }

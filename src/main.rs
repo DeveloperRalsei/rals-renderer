@@ -74,6 +74,7 @@ fn main() -> MainResult {
 
     let light = SpotLight::new(
         12.5,
+        14.,
         vec3(0.0, -1.0, 0.0),
         vec3(1.0, 1.0, 1.0),
         EmptyGeometry,
@@ -146,12 +147,12 @@ fn main() -> MainResult {
         let cube = scene.get_actor_mut(&cube_handle).unwrap();
         cube.transform.position.y = time.sin() * 10.;
 
-        v_ctx.renderer.as_mut().unwrap().render(&scene, &camera);
-        v_ctx
-            .renderer
-            .as_mut()
-            .unwrap()
-            .render(&gui_scene, &gui_camera);
+        let renderer = v_ctx.renderer.as_mut().unwrap();
+
+        renderer.render(&scene, &camera);
+        renderer.settings.use_lighting = false;
+        renderer.render(&gui_scene, &gui_camera);
+        renderer.settings.use_lighting = true;
     });
 
     Ok(())

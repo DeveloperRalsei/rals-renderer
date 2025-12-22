@@ -36,6 +36,7 @@ struct Light {
     int falloff;
 
     float cutoff;
+    float outer_cutoff;
 };
 
 struct Flags {
@@ -96,15 +97,15 @@ vec4 create_light_source(Light light) {
 vec3 pointLight(Light light, vec3 normal, vec3 fragPos, vec3 viewDir) {
     float dist /* distance */ = length(light.position - fragPos);
 
-    float linear = clamp(1.0 - dist / u_light.intensity, 0.0, 1.0);
-    float q = 1.0 / (u_light.intensity * u_light.intensity);
+    float linear = clamp(1.0 - dist / light.intensity, 0.0, 1.0);
+    float q = 1.0 / (light.intensity * light.intensity);
     float quadratic = 1.0 / (1.0 + q * dist * dist);
-    float hard = step(dist, u_light.intensity);
+    float hard = step(dist, light.intensity);
 
     float attenuation = 
-        u_light.falloff == 0 ? 1.0 : // No effect
-        u_light.falloff == 1 ? linear :
-        u_light.falloff == 2 ? quadratic :
+        light.falloff == 0 ? 1.0 : // No effect
+        light.falloff == 1 ? linear :
+        light.falloff == 2 ? quadratic :
         hard;
 
     vec3 lightDir = normalize(light.position - fragPos);
@@ -150,6 +151,8 @@ vec3 directionalLight(Light light, vec3 normal, vec3 viewDir) {
 vec3 spotLight(Light light, vec3 normal, vec3 fragPos, vec3 viewDir) {
     vec3 lightDir = normalize(light.position - fragPos);
     float theta = dot(lightDir, normalize(-light.direction));
+    float epsilon = light.cutoff - light.outer_cutoff;
+    float intensity = clamp((theta - light.outer_cutoff) / epsilon, 0.0, 1.0);
 
     float diff = max(dot(normal, lightDir), 0.0);
     vec3 reflectDir = reflect(-lightDir, normal);
@@ -158,12 +161,14 @@ vec3 spotLight(Light light, vec3 normal, vec3 fragPos, vec3 viewDir) {
         u_material.shininess
     );
 
-    if (theta > light.cutoff) {
-        vec3 ambient = u_material.ambient * light.ambient;
-        vec3 diffuse = (diff * u_material.diffuse) * light.diffuse;
-        vec3 specular = (spec * u_material.specular) * light.specular;
-        if (u_drawKind == 2 && u_texture.useSpecular) specular *= vec3(texture(u_texture.specular, v_UV));
+    vec3 ambient = u_material.ambient * light.ambient;
+    vec3 diffuse = (diff * u_material.diffuse) * light.diffuse;
+    vec3 specular = (spec * u_material.specular) * light.specular;
 
-        return ambient + diffuse + specular;
-    } else return u_material.ambient * light.ambient;
+    diffuse *= intensity;
+    specular *= intensity;
+
+    if (u_drawKind == 2 && u_texture.useSpecular) specular *= vec3(texture(u_texture.specular, v_UV));
+
+    return ambient + diffuse + specular;
 }
