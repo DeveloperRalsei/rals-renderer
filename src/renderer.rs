@@ -148,7 +148,7 @@ impl Renderer for Renderer3D {
         let view = camera.view_matrix();
         let proj = camera.proj_matrix();
 
-        self.shader.set_uniform(c"viewPos", camera.pos());
+        self.shader.set_uniform(c"u_viewPos", camera.pos());
         self.shader.set_uniform(c"view", view);
         self.shader.set_uniform(c"proj", proj);
 

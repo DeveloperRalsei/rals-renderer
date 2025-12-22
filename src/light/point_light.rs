@@ -44,19 +44,19 @@ impl<G: Geometry> Transformation for PointLight<G> {
 
 impl<G: Geometry> Draw for PointLight<G> {
     fn draw(&self, shader: &crate::Shader) {
-        let node_kind = DrawKind::Light;
+        let draw_kind = DrawKind::Light;
         let light_kind = Light::kind(self);
 
-        shader.set_uniform(c"u_drawKind", node_kind);
+        shader.set_uniform(c"u_drawKind", draw_kind);
         shader.set_uniform(c"u_light.kind", light_kind);
         shader.set_uniform(c"u_light.position", self.transform.position);
 
         shader.set_uniform(c"u_light.objectColor", self.color);
 
-        let ligthing_color = self.color.xyz() * self.intensity;
-        shader.set_uniform(c"u_light.ambient", ligthing_color);
-        shader.set_uniform(c"u_light.diffuse", ligthing_color);
-        shader.set_uniform(c"u_light.specular", ligthing_color);
+        let lighting_color = self.color * self.intensity;
+        shader.set_uniform(c"u_light.ambient", lighting_color);
+        shader.set_uniform(c"u_light.diffuse", lighting_color);
+        shader.set_uniform(c"u_light.specular", lighting_color);
 
         shader.set_uniform(c"u_light.intensity", self.intensity);
         shader.set_uniform(c"u_light.falloff", self.falloff as i32);

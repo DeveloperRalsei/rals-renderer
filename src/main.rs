@@ -1,8 +1,8 @@
 use glfw::MouseButton;
 use ralsy::{
-    BasicMaterial, DirectionalLight, FallOff, Mesh, OrthographicCamera, PerpectiveCamera,
-    PointLight, Renderer, Renderer3D, RendererSettings, Scene, Shape2D, Shape3D, SolidColor,
-    Texture, Transformation, Window, WindowContext, vec3, vec4,
+    BasicMaterial, DirectionalLight, EmptyGeometry, FallOff, Mesh, OrthographicCamera,
+    PerpectiveCamera, PointLight, Renderer, Renderer3D, RendererSettings, Scene, Shape2D, Shape3D,
+    SolidColor, SpotLight, Texture, Transformation, Window, WindowContext, vec3, vec4,
 };
 
 const RESOLUTION: (f32, f32) = (1366., 768.);
@@ -61,7 +61,7 @@ fn main() -> MainResult {
 
     let grid = Mesh::new(
         Shape3D::Grid3D {
-            size: 100,
+            size: 300,
             spacing: 1.,
         },
         BasicMaterial {
@@ -72,17 +72,12 @@ fn main() -> MainResult {
         },
     );
 
-    let light = PointLight::new(
-        1.,
+    let light = SpotLight::new(
+        12.5,
+        vec3(0.0, -1.0, 0.0),
         vec3(1.0, 1.0, 1.0),
-        Shape3D::Cube {
-            width: 1.0,
-            height: 1.0,
-            depth: 1.0,
-        },
-        FallOff::None,
+        EmptyGeometry,
     );
-
     let sphere = Mesh::new(
         Shape3D::Sphere {
             resolution: 64,
@@ -145,14 +140,8 @@ fn main() -> MainResult {
         let time = ctx.glfw.get_time() as f32;
         let light = scene.get_actor_mut(&light_handle).unwrap();
 
-        light.color = vec3(time.sin(), 0.5, time.cos());
-
-        light.transform.rotation.x = time.cos();
-        light.transform.rotation.z = time.sin();
-
-        // light.intensity = time.cos() * 4.;
-
-        light.translate(vec3(time.sin() * 8., 5.0, time.cos() * 8.));
+        light.translate(camera.position);
+        light.transform.rotation = camera.front;
 
         let cube = scene.get_actor_mut(&cube_handle).unwrap();
         cube.transform.position.y = time.sin() * 10.;

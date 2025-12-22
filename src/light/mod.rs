@@ -2,17 +2,27 @@ use crate::Vec3;
 
 mod directional_light;
 mod point_light;
+mod spot_light;
 
 pub use directional_light::*;
 pub use point_light::*;
+pub use spot_light::*;
 
 use crate::{Actor, Uniform, UniformValue};
 
 #[derive(Clone, Copy)]
 pub enum LightKind {
-    PointLight { intensity: f32 },
-    DirectionalLight { direction: Vec3 },
-    Spotlight { direction: Vec3, cut_of: f32 },
+    PointLight {
+        intensity: f32,
+    },
+    DirectionalLight {
+        direction: Vec3,
+    },
+    Spotlight {
+        position: Vec3,
+        direction: Vec3,
+        cut_of: f32,
+    },
 }
 
 impl Uniform for LightKind {
