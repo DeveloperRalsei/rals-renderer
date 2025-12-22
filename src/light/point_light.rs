@@ -1,19 +1,32 @@
-use crate::{Actor, Draw, DrawKind, Geometry, Light, LightKind, Transform, Transformation, Vec3};
+use crate::{
+    Actor, ActorKind, Draw, DrawKind, Geometry, Light, LightKind, Transform, Transformation, Vec3,
+};
+
+#[derive(Default, Clone, Copy)]
+pub enum FallOff {
+    #[default]
+    None,
+    Linear,
+    Quadratic,
+    HardCutOff,
+}
 
 pub struct PointLight<G: Geometry> {
     pub intensity: f32,
     pub color: Vec3,
     pub transform: Transform,
+    pub falloff: FallOff,
 
     geometry: G,
 }
 
 impl<G: Geometry> PointLight<G> {
-    pub fn new(intensity: f32, color: Vec3, geometry: G) -> Self {
+    pub fn new(intensity: f32, color: Vec3, geometry: G, falloff: FallOff) -> Self {
         Self {
             intensity,
             color,
             geometry,
+            falloff,
             transform: Transform::default(),
         }
     }
@@ -32,7 +45,7 @@ impl<G: Geometry> Transformation for PointLight<G> {
 impl<G: Geometry> Draw for PointLight<G> {
     fn draw(&self, shader: &crate::Shader) {
         let node_kind = DrawKind::Light;
-        let light_kind = self.kind();
+        let light_kind = Light::kind(self);
 
         shader.set_uniform(c"u_drawKind", node_kind);
         shader.set_uniform(c"u_light.kind", light_kind);
@@ -45,17 +58,23 @@ impl<G: Geometry> Draw for PointLight<G> {
         shader.set_uniform(c"u_light.diffuse", ligthing_color);
         shader.set_uniform(c"u_light.specular", ligthing_color);
 
-        // shader.set_uniform(c"u_light.constant", 1.0);
-        // shader.set_uniform(c"u_light.linear", 0.045);
-        // shader.set_uniform(c"u_light.quadratic", 0.0075);
+        shader.set_uniform(c"u_light.intensity", self.intensity);
+        shader.set_uniform(c"u_light.falloff", self.falloff as i32);
 
         self.geometry.draw()
     }
 }
 
-impl<G: Geometry> Actor for PointLight<G> {}
+impl<G: Geometry> Actor for PointLight<G> {
+    fn kind(&self) -> ActorKind {
+        ActorKind::Light(Light::kind(self))
+    }
+}
+
 impl<G: Geometry> Light for PointLight<G> {
     fn kind(&self) -> LightKind {
-        LightKind::PointLight
+        LightKind::PointLight {
+            intensity: self.intensity,
+        }
     }
 }

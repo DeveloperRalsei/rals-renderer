@@ -188,18 +188,14 @@ impl EBO {
 }
 #[derive(Clone, Copy)]
 pub enum DrawType {
-    Triangles,
-    Lines,
-    Points,
+    Triangles = gl::TRIANGLES as isize,
+    Lines = gl::LINES as isize,
+    Points = gl::POINTS as isize,
 }
 
 impl DrawType {
     pub fn into_gl_draw_type(self) -> GLuint {
-        match self {
-            Self::Triangles => gl::TRIANGLES,
-            Self::Points => gl::POINTS,
-            Self::Lines => gl::LINES,
-        }
+        self as GLuint
     }
 }
 

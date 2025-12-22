@@ -32,9 +32,8 @@ struct Light {
 
     vec3 objectColor;
 
-    float constant;
-    float linear;
-    float quadratic;
+    float intensity;
+    int falloff;
 };
 
 struct Flags {
@@ -77,90 +76,92 @@ void main() {
     };
 }
 
-vec4 pointLight(Light light);
-vec4 directionalLight(Light light);
-vec4 spotLight(Light light);
+vec3 pointLight(Light light, vec3 normal, vec3 fragPos, vec3 viewDir);
+vec3 directionalLight(Light light, vec3 normal, vec3 viewDir);
+vec3 spotLight(Light light, vec3 normal, vec3 viewDir);
 
 vec4 create_light_source(Light light) {
     if (!u_flags.useLighting) return vec4(1.0);
 
-    vec4 result;
+    vec3 normal = normalize(v_normal);
+    vec3 viewDir = normalize(viewPos - v_fragPos);
+    vec3 fragPos = v_fragPos;
+
+    vec3 result;
 
     switch (light.kind) {
         case 0: 
-            result = pointLight(light);
+            result = pointLight(light, normal, fragPos, viewDir);
             break;
         case 1: 
-            result = directionalLight(light);
+            result = directionalLight(light, normal, viewDir);
             break;
         case 2: 
-            result = spotLight(light);
+            result = spotLight(light, normal, viewDir);
             break;
         default:
             // Unreachable
-            result = vec4(1.0);
+            result = vec3(1.0);
     }
 
-    return result;
+    return vec4(result, 1.0);
 }
 
-vec4 pointLight(Light light) {
-    float distance = length(light.position - v_fragPos);
-    float attenuation = 1.0 / (light.constant + light.linear * distance +
-                       light.quadratic * (distance * distance));
+vec3 pointLight(Light light, vec3 normal, vec3 fragPos, vec3 viewDir) {
+    float dist /* distance */ = length(light.position - fragPos);
 
-    // Ambient
-    vec4 ambient = vec4(u_material.ambient * light.ambient, 1.0);
-    // ambient *= attenation;
+    float linear = clamp(1.0 - dist / u_light.intensity, 0.0, 1.0);
+    float q = 1.0 / (u_light.intensity * u_light.intensity);
+    float quadratic = 1.0 / (1.0 + q * dist * dist);
+    float hard = step(dist, u_light.intensity);
 
-    // normal
-    vec3 norm = normalize(v_normal);
+    float attenuation = 
+        u_light.falloff == 0 ? 1.0 : 
+        u_light.falloff == 1 ? linear :
+        u_light.falloff == 2 ? quadratic :
+        hard;
 
-    // Diffuse
-    vec3 lightDir = normalize(light.position - v_fragPos);
-    float diff = max(dot(norm, lightDir), 0.0);
-    vec4 diffuse = vec4((diff * u_material.diffuse) * light.diffuse, 1.0);
-    // diffuse *= attenation;
+    vec3 lightDir = normalize(light.position - fragPos);
+    float diff = max(dot(normal, lightDir), 0.0);
 
-    // Specular
-    vec3 viewDir = normalize(viewPos - v_fragPos);
-    vec3 reflectDir = reflect(-lightDir, norm);
+    vec3 reflectDir = reflect(-lightDir, normal);
     float spec = pow(
         max(dot(viewDir, reflectDir), 0.0),
         u_material.shininess
     );
-    vec4 specular = vec4((spec * u_material.specular) * light.specular, 1.0);
-    // specular *= attenation;
-    if (u_drawKind == 2 && u_texture.useSpecular) specular *= texture(u_texture.specular, v_UV);
+
+    vec3 ambient = u_material.ambient * light.ambient;
+    vec3 diffuse = (diff * u_material.diffuse) * light.diffuse;
+    vec3 specular = (spec * u_material.specular) * light.specular;
+
+    if (u_drawKind == 2 && u_texture.useSpecular) specular *= vec3(texture(u_texture.specular, v_UV));
+
+    ambient  *= attenuation;
+    diffuse  *= attenuation;
+    specular *= attenuation;
 
     return ambient + diffuse + specular;
 }
 
-vec4 directionalLight(Light light) {
-    // Ambient
-    vec4 ambient = vec4(u_material.ambient * light.ambient, 1.0);
-
-    // normal
-    vec3 norm = normalize(v_normal);
-
-    // Diffuse
+vec3 directionalLight(Light light, vec3 normal, vec3 viewDir) {
     vec3 lightDir = normalize(-light.direction);
-    float diff = max(dot(norm, lightDir), 0.0);
-    vec4 diffuse = vec4((diff * u_material.diffuse) * light.diffuse, 1.0);
+    float diff = max(dot(normal, lightDir), 0.0);
 
-    // Specular
-    vec3 viewDir = normalize(viewPos - v_fragPos);
-    vec3 reflectDir = reflect(-lightDir, norm);
+    vec3 reflectDir = reflect(-lightDir, normal);
     float spec = pow(
         max(dot(viewDir, reflectDir), 0.0),
         u_material.shininess
     );
-    vec4 specular = vec4((spec * u_material.specular) * light.specular, 1.0);
-    if (u_drawKind == 2 && u_texture.useSpecular) specular *= texture(u_texture.specular, v_UV);
+
+    vec3 ambient = u_material.ambient * light.ambient;
+    vec3 diffuse = (diff * u_material.diffuse) * light.diffuse;
+    vec3 specular = (spec * u_material.specular) * light.specular;
+    if (u_drawKind == 2 && u_texture.useSpecular) specular *= vec3(texture(u_texture.specular, v_UV));
 
     return ambient + diffuse + specular;
 }
 
-vec4 spotLight(Light light) {
-    return vec4(1.0);
+vec3 spotLight(Light light, vec3 normal, vec3 viewDir) {
+    // TODO: WIP
+    return vec3(1.0);
 }

@@ -1,4 +1,4 @@
-use crate::{Actor, Draw, DrawKind, Light, LightKind, Transform, Transformation, Vec3};
+use crate::{Actor, ActorKind, Draw, DrawKind, Light, LightKind, Transform, Transformation, Vec3};
 
 pub struct DirectionalLight {
     pub color: Vec3,
@@ -11,13 +11,19 @@ impl DirectionalLight {
             color,
             transform: Transform {
                 rotation: direction,
+
+                // It's always on (0, 0, 0) position and does not need to scale
                 ..Default::default()
             },
         }
     }
 }
 
-impl Actor for DirectionalLight {}
+impl Actor for DirectionalLight {
+    fn kind(&self) -> ActorKind {
+        ActorKind::Light(Light::kind(self))
+    }
+}
 
 impl Transformation for DirectionalLight {
     fn transform_mut(&mut self) -> &mut Transform {
@@ -32,7 +38,7 @@ impl Transformation for DirectionalLight {
 impl Draw for DirectionalLight {
     fn draw(&self, shader: &crate::Shader) {
         let draw_kind = DrawKind::Light;
-        let light_kind = self.kind();
+        let light_kind = Light::kind(self);
 
         shader.set_uniform(c"u_drawKind", draw_kind);
         shader.set_uniform(c"u_light.kind", light_kind);
@@ -47,6 +53,8 @@ impl Draw for DirectionalLight {
 
 impl Light for DirectionalLight {
     fn kind(&self) -> LightKind {
-        LightKind::DirectionalLight
+        LightKind::DirectionalLight {
+            direction: self.transform.rotation,
+        }
     }
 }

@@ -1,6 +1,6 @@
 use std::any::Any;
 
-use crate::{Camera, Mat4, Shader, Uniform, UniformValue, Vec3, vec3};
+use crate::{Camera, LightKind, Mat4, Shader, Uniform, UniformValue, Vec3, vec3};
 
 pub trait Transformation {
     fn translate(&mut self, location: Vec3) {
@@ -92,7 +92,14 @@ impl Uniform for DrawKind {
     }
 }
 
-pub trait Actor: Draw + Transformation + Any + 'static {}
+pub enum ActorKind {
+    Light(LightKind),
+    Mesh,
+}
+
+pub trait Actor: Draw + Transformation + Any + 'static {
+    fn kind(&self) -> ActorKind;
+}
 
 pub struct RendererSettings {
     pub ambient_color: Vec3,

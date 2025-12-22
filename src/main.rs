@@ -1,8 +1,8 @@
 use glfw::MouseButton;
 use ralsy::{
-    BasicMaterial, DirectionalLight, Mesh, OrthographicCamera, PerpectiveCamera, PointLight,
-    Renderer, Renderer3D, RendererSettings, Scene, Shape2D, Shape3D, SolidColor, Texture,
-    Transformation, Window, WindowContext, vec3, vec4,
+    BasicMaterial, DirectionalLight, FallOff, Mesh, OrthographicCamera, PerpectiveCamera,
+    PointLight, Renderer, Renderer3D, RendererSettings, Scene, Shape2D, Shape3D, SolidColor,
+    Texture, Transformation, Window, WindowContext, vec3, vec4,
 };
 
 const RESOLUTION: (f32, f32) = (1366., 768.);
@@ -73,16 +73,15 @@ fn main() -> MainResult {
     );
 
     let light = PointLight::new(
-        1.0,
+        1.,
         vec3(1.0, 1.0, 1.0),
         Shape3D::Cube {
             width: 1.0,
             height: 1.0,
             depth: 1.0,
         },
+        FallOff::None,
     );
-
-    let dir_light = DirectionalLight::new(vec3(1.0, 1.0, 1.0), vec3(0.0, -1.0, 0.0));
 
     let sphere = Mesh::new(
         Shape3D::Sphere {
@@ -113,7 +112,6 @@ fn main() -> MainResult {
     let mut scene = Scene::default();
 
     scene.add_actor(grid);
-    scene.add_actor(dir_light);
 
     let light_handle = scene.add_actor(light);
     let sphere_handle = scene.add_actor(sphere);
@@ -151,6 +149,8 @@ fn main() -> MainResult {
 
         light.transform.rotation.x = time.cos();
         light.transform.rotation.z = time.sin();
+
+        // light.intensity = time.cos() * 4.;
 
         light.translate(vec3(time.sin() * 8., 5.0, time.cos() * 8.));
 

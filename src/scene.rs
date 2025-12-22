@@ -1,6 +1,6 @@
 use std::{any::Any, marker::PhantomData};
 
-use crate::{Actor, Draw, Shader};
+use crate::{Actor, ActorKind, Draw, Shader};
 
 pub struct ActorHandle<T: Actor>(pub usize, pub PhantomData<T>);
 
@@ -29,10 +29,15 @@ impl Scene {
 
 impl Draw for Scene {
     fn draw(&self, shader: &Shader) {
+        let mut lights_count = 0;
+
         for actor in &self.actors {
             let model = actor.model_matrix();
 
             shader.set_uniform(c"model", model);
+            if let ActorKind::Light(_) = actor.kind() {
+                lights_count += 1;
+            }
 
             actor.draw(shader);
         }

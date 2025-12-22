@@ -1,4 +1,4 @@
-use crate::{Actor, Draw, Geometry, Material, Shader, Transform, Transformation};
+use crate::{Actor, ActorKind, Draw, Geometry, Material, Shader, Transform, Transformation};
 
 pub struct Mesh<G: Geometry, M: Material> {
     geometry: G,
@@ -46,4 +46,8 @@ impl<G: Geometry, M: Material> Transformation for Mesh<G, M> {
     }
 }
 
-impl<G: Geometry, M: Material> Actor for Mesh<G, M> {}
+impl<G: Geometry, M: Material> Actor for Mesh<G, M> {
+    fn kind(&self) -> ActorKind {
+        ActorKind::Mesh
+    }
+}
