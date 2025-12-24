@@ -9,3 +9,9 @@ gl = "0.14.0"
 image = "0.25.9"
 nalgebra-glm = "0.20.0"
 serde = { version = "1.0.228", features = ["serde_derive"] }
+
+[features]
+default = []
+glfw = []
+glm = []
+gl = []

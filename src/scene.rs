@@ -2,7 +2,7 @@ use std::{any::Any, marker::PhantomData};
 
 use crate::{Actor, ActorKind, Draw, Shader};
 
-pub struct ActorHandle<T: Actor>(pub usize, pub PhantomData<T>);
+pub struct ActorHandle<T: Actor>(usize, PhantomData<T>);
 
 #[derive(Default)]
 pub struct Scene {
@@ -21,9 +21,13 @@ impl Scene {
         <dyn Any>::downcast_ref::<A>(actor)
     }
 
-    pub fn get_actor_mut<N: Actor>(&mut self, handle: &ActorHandle<N>) -> Option<&mut N> {
+    pub fn get_actor_mut<A: Actor>(&mut self, handle: &ActorHandle<A>) -> Option<&mut A> {
         let actor = &mut **self.actors.get_mut(handle.0)?;
-        <dyn Any>::downcast_mut::<N>(actor)
+        <dyn Any>::downcast_mut::<A>(actor)
+    }
+
+    pub fn remove_actor<A: Actor>(&mut self, handle: ActorHandle<A>) -> Box<dyn Actor> {
+        self.actors.remove(handle.0)
     }
 }
 

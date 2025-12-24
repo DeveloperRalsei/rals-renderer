@@ -160,7 +160,7 @@ impl<V> Window<V> {
                 gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
             }
 
-            draw_cb(&mut self.ctx, &mut self.values)
+            draw_cb(&mut self.ctx, &mut self.values);
         }
     }
 

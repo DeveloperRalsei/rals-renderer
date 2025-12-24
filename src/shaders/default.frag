@@ -59,7 +59,9 @@ out vec4 FragColor;
 vec4 create_light_source(Light light);
 
 void main() {
-    vec4 lightEffects = create_light_source(u_light);
+    vec4 lightEffects =
+        !u_flags.useLighting ? vec4(1.0) :
+        create_light_source(u_light);
 
     if (u_drawKind > 2) discard;
 
@@ -79,8 +81,6 @@ vec3 directionalLight(Light light, vec3 normal, vec3 viewDir);
 vec3 spotLight(Light light, vec3 normal, vec3 fragPos, vec3 viewDir);
 
 vec4 create_light_source(Light light) {
-    if (!u_flags.useLighting) return vec4(1.0);
-
     vec3 normal = normalize(v_normal);
     vec3 viewDir = normalize(u_viewPos - v_fragPos);
     vec3 fragPos = v_fragPos;
