@@ -1,11 +1,9 @@
 use crate::{
-    Actor, ActorKind, Draw, DrawBuffer, DrawType, Geometry, Material, Shader, Transform,
-    Transformation,
+    Actor, ActorKind, Draw, Geometry, GeometryObj, Material, Shader, Transform, Transformation,
 };
 
 pub struct Mesh<M: Material> {
-    draw_buf: DrawBuffer,
-    draw_ty: DrawType,
+    geometry_obj: GeometryObj,
     material: M,
 
     pub transform: Transform,
@@ -17,8 +15,7 @@ where
 {
     pub fn new<G: Geometry>(geometry: G, material: M) -> Self {
         Self {
-            draw_buf: geometry.draw_buffer(),
-            draw_ty: geometry.draw_type(),
+            geometry_obj: geometry.into_geometry_object(),
             material,
 
             transform: Transform::default(),
@@ -26,8 +23,7 @@ where
     }
 
     pub fn update_geometry<G: Geometry>(&mut self, geometry: G) {
-        self.draw_buf = geometry.draw_buffer();
-        self.draw_ty = geometry.draw_type();
+        self.geometry_obj = geometry.into_geometry_object();
     }
 }
 
@@ -38,7 +34,6 @@ where
     fn draw(&self, shader: &Shader) {
         shader.set_uniform(c"model", self.model_matrix());
         self.material.apply(shader);
-        self.draw_buf.draw(self.draw_ty);
         // No need to unbind the material because next material will
         // overwrite the shader uniforms
     }

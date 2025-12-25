@@ -1,5 +1,5 @@
 use crate::{
-    DrawBuffer, DrawKind, DrawType, Geometry, Light, LightKind, Transform, Transformation, Vec3,
+    DrawKind, Geometry, GeometryObj, Light, LightKind, Transform, Transformation, Vec3,
     format_c_str,
 };
 
@@ -18,8 +18,7 @@ pub struct PointLight {
     pub transform: Transform,
     pub falloff: FallOff,
 
-    draw_buf: DrawBuffer,
-    draw_ty: DrawType,
+    geometry_obj: GeometryObj,
 }
 
 impl PointLight {
@@ -30,8 +29,7 @@ impl PointLight {
             falloff,
             transform: Transform::default(),
 
-            draw_buf: geometry.draw_buffer(),
-            draw_ty: geometry.draw_type(),
+            geometry_obj: geometry.into_geometry_object(),
         }
     }
 }
@@ -76,6 +74,6 @@ impl Light for PointLight {
         shader.set_uniform(&format_c_str!("u_lights[{i}].intensity"), self.intensity);
         shader.set_uniform(&format_c_str!("u_lights[{i}].falloff"), self.falloff as i32);
 
-        self.draw_buf.draw(self.draw_ty);
+        self.geometry_obj.draw()
     }
 }

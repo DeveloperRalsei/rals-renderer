@@ -1,5 +1,5 @@
 use crate::{
-    DrawBuffer, DrawKind, DrawType, Geometry, Light, LightKind, Transform, Transformation, Vec3,
+    DrawKind, Geometry, GeometryObj, Light, LightKind, Transform, Transformation, Vec3,
     format_c_str, normalize,
 };
 
@@ -9,8 +9,7 @@ pub struct SpotLight {
     pub outer_cutoff: f32,
     pub color: Vec3,
 
-    draw_buf: DrawBuffer,
-    draw_ty: DrawType,
+    geometry_obj: GeometryObj,
 }
 
 impl SpotLight {
@@ -29,8 +28,7 @@ impl SpotLight {
             color,
             cutoff: cutoff.to_radians().cos(),
             outer_cutoff: outer_cutoff.to_radians().cos(),
-            draw_buf: geometry.draw_buffer(),
-            draw_ty: geometry.draw_type(),
+            geometry_obj: geometry.into_geometry_object(),
         }
     }
 }
@@ -84,6 +82,6 @@ impl Light for SpotLight {
             self.transform.rotation,
         );
 
-        self.draw_buf.draw(self.draw_ty);
+        self.geometry_obj.draw();
     }
 }
