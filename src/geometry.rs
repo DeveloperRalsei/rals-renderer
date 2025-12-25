@@ -3,9 +3,6 @@ use crate::{DrawBuffer, DrawType, Vertex, VertexP};
 pub trait Geometry: 'static {
     fn draw_buffer(&self) -> DrawBuffer;
     fn draw_type(&self) -> DrawType;
-    fn draw(&self) {
-        self.draw_buffer().draw(self.draw_type());
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -30,10 +27,6 @@ impl Geometry for GeometryObj {
 
     fn draw_type(&self) -> DrawType {
         self.draw_type
-    }
-
-    fn draw(&self) {
-        self.buf.draw(self.draw_type);
     }
 }
 

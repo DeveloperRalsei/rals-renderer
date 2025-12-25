@@ -1,4 +1,7 @@
-use crate::{DrawKind, Geometry, Light, LightKind, Transform, Transformation, Vec3, format_c_str};
+use crate::{
+    DrawBuffer, DrawKind, DrawType, Geometry, Light, LightKind, Transform, Transformation, Vec3,
+    format_c_str,
+};
 
 #[derive(Default, Clone, Copy)]
 pub enum FallOff {
@@ -9,28 +12,31 @@ pub enum FallOff {
     HardCutOff,
 }
 
-pub struct PointLight<G: Geometry> {
+pub struct PointLight {
     pub intensity: f32,
     pub color: Vec3,
     pub transform: Transform,
     pub falloff: FallOff,
 
-    geometry: G,
+    draw_buf: DrawBuffer,
+    draw_ty: DrawType,
 }
 
-impl<G: Geometry> PointLight<G> {
-    pub fn new(intensity: f32, color: Vec3, geometry: G, falloff: FallOff) -> Self {
+impl PointLight {
+    pub fn new<G: Geometry>(intensity: f32, color: Vec3, geometry: G, falloff: FallOff) -> Self {
         Self {
             intensity,
             color,
-            geometry,
             falloff,
             transform: Transform::default(),
+
+            draw_buf: geometry.draw_buffer(),
+            draw_ty: geometry.draw_type(),
         }
     }
 }
 
-impl<G: Geometry> Transformation for PointLight<G> {
+impl Transformation for PointLight {
     fn transform(&self) -> &Transform {
         &self.transform
     }
@@ -40,7 +46,7 @@ impl<G: Geometry> Transformation for PointLight<G> {
     }
 }
 
-impl<G: Geometry> Light for PointLight<G> {
+impl Light for PointLight {
     fn kind(&self) -> LightKind {
         LightKind::PointLight {
             intensity: self.intensity,
@@ -70,6 +76,6 @@ impl<G: Geometry> Light for PointLight<G> {
         shader.set_uniform(&format_c_str!("u_lights[{i}].intensity"), self.intensity);
         shader.set_uniform(&format_c_str!("u_lights[{i}].falloff"), self.falloff as i32);
 
-        self.geometry.draw()
+        self.draw_buf.draw(self.draw_ty);
     }
 }

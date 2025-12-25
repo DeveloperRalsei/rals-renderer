@@ -1,18 +1,26 @@
 use crate::{
-    DrawKind, Geometry, Light, LightKind, Transform, Transformation, Vec3, format_c_str, normalize,
+    DrawBuffer, DrawKind, DrawType, Geometry, Light, LightKind, Transform, Transformation, Vec3,
+    format_c_str, normalize,
 };
 
-pub struct SpotLight<G: Geometry> {
+pub struct SpotLight {
     pub transform: Transform,
     pub cutoff: f32,
     pub outer_cutoff: f32,
     pub color: Vec3,
 
-    geometry: G,
+    draw_buf: DrawBuffer,
+    draw_ty: DrawType,
 }
 
-impl<G: Geometry> SpotLight<G> {
-    pub fn new(cutoff: f32, outer_cutoff: f32, direction: Vec3, color: Vec3, geometry: G) -> Self {
+impl SpotLight {
+    pub fn new<G: Geometry>(
+        cutoff: f32,
+        outer_cutoff: f32,
+        direction: Vec3,
+        color: Vec3,
+        geometry: G,
+    ) -> Self {
         Self {
             transform: Transform {
                 rotation: normalize(&direction),
@@ -21,12 +29,13 @@ impl<G: Geometry> SpotLight<G> {
             color,
             cutoff: cutoff.to_radians().cos(),
             outer_cutoff: outer_cutoff.to_radians().cos(),
-            geometry,
+            draw_buf: geometry.draw_buffer(),
+            draw_ty: geometry.draw_type(),
         }
     }
 }
 
-impl<G: Geometry> Transformation for SpotLight<G> {
+impl Transformation for SpotLight {
     fn transform_mut(&mut self) -> &mut Transform {
         &mut self.transform
     }
@@ -36,7 +45,7 @@ impl<G: Geometry> Transformation for SpotLight<G> {
     }
 }
 
-impl<G: Geometry> Light for SpotLight<G> {
+impl Light for SpotLight {
     fn kind(&self) -> LightKind {
         LightKind::Spotlight {
             direction: self.transform.rotation,
@@ -75,6 +84,6 @@ impl<G: Geometry> Light for SpotLight<G> {
             self.transform.rotation,
         );
 
-        self.geometry.draw();
+        self.draw_buf.draw(self.draw_ty);
     }
 }

@@ -1,42 +1,50 @@
-use crate::{Actor, ActorKind, Draw, Geometry, Material, Shader, Transform, Transformation};
+use crate::{
+    Actor, ActorKind, Draw, DrawBuffer, DrawType, Geometry, Material, Shader, Transform,
+    Transformation,
+};
 
-pub struct Mesh<G: Geometry, M: Material> {
-    geometry: G,
+pub struct Mesh<M: Material> {
+    draw_buf: DrawBuffer,
+    draw_ty: DrawType,
     material: M,
 
     pub transform: Transform,
 }
 
-impl<G, M> Mesh<G, M>
+impl<M> Mesh<M>
 where
-    G: Geometry,
     M: Material,
 {
-    pub fn new(geometry: G, material: M) -> Self {
+    pub fn new<G: Geometry>(geometry: G, material: M) -> Self {
         Self {
-            geometry,
+            draw_buf: geometry.draw_buffer(),
+            draw_ty: geometry.draw_type(),
             material,
 
             transform: Transform::default(),
         }
     }
+
+    pub fn update_geometry<G: Geometry>(&mut self, geometry: G) {
+        self.draw_buf = geometry.draw_buffer();
+        self.draw_ty = geometry.draw_type();
+    }
 }
 
-impl<G, M> Draw for Mesh<G, M>
+impl<M> Draw for Mesh<M>
 where
-    G: Geometry,
     M: Material,
 {
     fn draw(&self, shader: &Shader) {
         shader.set_uniform(c"model", self.model_matrix());
         self.material.apply(shader);
-        self.geometry.draw();
+        self.draw_buf.draw(self.draw_ty);
         // No need to unbind the material because next material will
         // overwrite the shader uniforms
     }
 }
 
-impl<G: Geometry, M: Material> Transformation for Mesh<G, M> {
+impl<M: Material> Transformation for Mesh<M> {
     fn transform(&self) -> &Transform {
         &self.transform
     }
@@ -46,7 +54,7 @@ impl<G: Geometry, M: Material> Transformation for Mesh<G, M> {
     }
 }
 
-impl<G: Geometry, M: Material> Actor for Mesh<G, M> {
+impl<M: Material> Actor for Mesh<M> {
     fn kind(&self) -> ActorKind {
         ActorKind::Mesh
     }

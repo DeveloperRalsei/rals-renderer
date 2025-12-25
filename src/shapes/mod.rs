@@ -26,10 +26,6 @@ pub enum Shape3D {
 }
 
 impl Geometry for Shape2D {
-    fn draw(&self) {
-        self.into_geometry().draw();
-    }
-
     fn draw_buffer(&self) -> DrawBuffer {
         self.into_geometry().draw_buffer()
     }
@@ -40,10 +36,6 @@ impl Geometry for Shape2D {
 }
 
 impl Geometry for Shape3D {
-    fn draw(&self) {
-        self.into_geometry().draw();
-    }
-
     fn draw_buffer(&self) -> DrawBuffer {
         self.into_geometry().draw_buffer()
     }
