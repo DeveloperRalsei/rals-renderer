@@ -94,6 +94,21 @@ impl_uniform!(Vec4, UniformValue::Vec4);
 impl_uniform!(Vec3, UniformValue::Vec3);
 impl_uniform!(Vec2, UniformValue::Vec2);
 
+#[macro_export]
+macro_rules! format_c_str {
+    ($($format_loc: tt)*) => {
+        $crate::shader::format_c_string(format_args!($($format_loc)*))
+    };
+}
+
+pub(crate) fn format_c_string(format_args: std::fmt::Arguments) -> CString {
+    if let Some(formated) = format_args.as_str() {
+        CString::new(formated).unwrap()
+    } else {
+        CString::new(format_args.to_string()).unwrap()
+    }
+}
+
 impl Default for Shader {
     fn default() -> Self {
         Self {

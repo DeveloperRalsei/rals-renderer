@@ -1,6 +1,4 @@
-use crate::{
-    Actor, ActorKind, Draw, DrawKind, Geometry, Light, LightKind, Transform, Transformation, Vec3,
-};
+use crate::{DrawKind, Geometry, Light, LightKind, Transform, Transformation, Vec3, format_c_str};
 
 #[derive(Default, Clone, Copy)]
 pub enum FallOff {
@@ -42,39 +40,36 @@ impl<G: Geometry> Transformation for PointLight<G> {
     }
 }
 
-impl<G: Geometry> Draw for PointLight<G> {
-    fn draw(&self, shader: &crate::Shader) {
-        let draw_kind = DrawKind::Light;
-        let light_kind = Light::kind(self);
-
-        shader.set_uniform(c"u_drawKind", draw_kind);
-        shader.set_uniform(c"u_light.kind", light_kind);
-        shader.set_uniform(c"u_light.position", self.transform.position);
-
-        shader.set_uniform(c"u_light.objectColor", self.color);
-
-        let lighting_color = self.color * self.intensity;
-        shader.set_uniform(c"u_light.ambient", lighting_color);
-        shader.set_uniform(c"u_light.diffuse", lighting_color);
-        shader.set_uniform(c"u_light.specular", lighting_color);
-
-        shader.set_uniform(c"u_light.intensity", self.intensity);
-        shader.set_uniform(c"u_light.falloff", self.falloff as i32);
-
-        self.geometry.draw()
-    }
-}
-
-impl<G: Geometry> Actor for PointLight<G> {
-    fn kind(&self) -> ActorKind {
-        ActorKind::Light(Light::kind(self))
-    }
-}
-
 impl<G: Geometry> Light for PointLight<G> {
     fn kind(&self) -> LightKind {
         LightKind::PointLight {
             intensity: self.intensity,
         }
+    }
+
+    fn illuminate(&self, shader: &crate::Shader, light_idx: usize) {
+        let draw_kind = DrawKind::Light;
+        let light_kind = Light::kind(self);
+        let i = light_idx;
+
+        shader.set_uniform(c"u_drawKind", draw_kind);
+        shader.set_uniform(c"u_light_object_color_idx", light_idx as i32);
+        shader.set_uniform(&format_c_str!("u_lights[{i}].kind"), light_kind);
+        shader.set_uniform(
+            &format_c_str!("u_lights[{i}].position"),
+            self.transform.position,
+        );
+
+        shader.set_uniform(&format_c_str!("u_lights[{i}].objectColor"), self.color);
+
+        let lighting_color = self.color * self.intensity;
+        shader.set_uniform(&format_c_str!("u_lights[{i}].ambient"), lighting_color);
+        shader.set_uniform(&format_c_str!("u_lights[{i}].diffuse"), lighting_color);
+        shader.set_uniform(&format_c_str!("u_lights[{i}].specular"), lighting_color);
+
+        shader.set_uniform(&format_c_str!("u_lights[{i}].intensity"), self.intensity);
+        shader.set_uniform(&format_c_str!("u_lights[{i}].falloff"), self.falloff as i32);
+
+        self.geometry.draw()
     }
 }

@@ -101,7 +101,7 @@ impl SolidColor {
     }
 }
 
-pub struct EmptyMaterial;
-impl Material for EmptyMaterial {
+pub struct BlankMaterial;
+impl Material for BlankMaterial {
     fn apply(&self, _: &Shader) {}
 }

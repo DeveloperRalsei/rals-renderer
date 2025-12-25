@@ -37,9 +37,9 @@ impl Geometry for GeometryObj {
     }
 }
 
-pub struct EmptyGeometry;
+pub struct BlankGeometry;
 
-impl Geometry for EmptyGeometry {
+impl Geometry for BlankGeometry {
     fn draw_buffer(&self) -> DrawBuffer {
         DrawBuffer::new::<VertexP>(&[], None)
     }

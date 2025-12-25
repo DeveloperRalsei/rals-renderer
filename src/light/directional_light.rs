@@ -1,4 +1,4 @@
-use crate::{Actor, ActorKind, Draw, DrawKind, Light, LightKind, Transform, Transformation, Vec3};
+use crate::{DrawKind, Light, LightKind, Transform, Transformation, Vec3, format_c_str};
 
 pub struct DirectionalLight {
     pub color: Vec3,
@@ -19,12 +19,6 @@ impl DirectionalLight {
     }
 }
 
-impl Actor for DirectionalLight {
-    fn kind(&self) -> ActorKind {
-        ActorKind::Light(Light::kind(self))
-    }
-}
-
 impl Transformation for DirectionalLight {
     fn transform_mut(&mut self) -> &mut Transform {
         &mut self.transform
@@ -35,26 +29,29 @@ impl Transformation for DirectionalLight {
     }
 }
 
-impl Draw for DirectionalLight {
-    fn draw(&self, shader: &crate::Shader) {
-        let draw_kind = DrawKind::Light;
-        let light_kind = Light::kind(self);
-
-        shader.set_uniform(c"u_drawKind", draw_kind);
-        shader.set_uniform(c"u_light.kind", light_kind);
-        shader.set_uniform(c"u_light.direction", self.transform.rotation);
-
-        let light = self.color;
-        shader.set_uniform(c"u_light.ambient", light);
-        shader.set_uniform(c"u_light.diffuse", light);
-        shader.set_uniform(c"u_light.specular", light);
-    }
-}
-
 impl Light for DirectionalLight {
     fn kind(&self) -> LightKind {
         LightKind::DirectionalLight {
             direction: self.transform.rotation,
         }
+    }
+
+    fn illuminate(&self, shader: &crate::Shader, light_idx: usize) {
+        let draw_kind = DrawKind::Light;
+        let light_kind = Light::kind(self);
+        let i = light_idx;
+
+        shader.set_uniform(c"u_drawKind", draw_kind);
+        shader.set_uniform(c"u_light_object_color_idx", light_idx as i32);
+        shader.set_uniform(&format_c_str!("u_lights[{i}].kind"), light_kind);
+        shader.set_uniform(
+            &format_c_str!("u_lights[{i}].direction"),
+            self.transform.rotation,
+        );
+
+        let light = self.color;
+        shader.set_uniform(&format_c_str!("u_lights[{i}].ambient"), light);
+        shader.set_uniform(&format_c_str!("u_lights[{i}].diffuse"), light);
+        shader.set_uniform(&format_c_str!("u_lights[{i}].specular"), light);
     }
 }

@@ -1,5 +1,7 @@
 #version 330 core
 
+#define MAX_LIGHT_COUNT 16
+
 struct Material {
     // Basic material color
     vec4 color;
@@ -51,7 +53,9 @@ uniform int u_drawKind;
 uniform vec3 u_viewPos;
 uniform Material u_material;
 uniform Texture u_texture;
-uniform Light u_light;
+uniform Light u_lights[MAX_LIGHT_COUNT];
+uniform int u_light_object_color_idx;
+uniform int u_lights_count;
 uniform Flags u_flags;
 
 out vec4 FragColor;
@@ -59,11 +63,15 @@ out vec4 FragColor;
 vec4 create_light_source(Light light);
 
 void main() {
-    vec4 lightEffects =
-        !u_flags.useLighting ? vec4(1.0) :
-        create_light_source(u_light);
-
     if (u_drawKind > 2) discard;
+
+    vec4 lightEffects = create_light_source(u_lights[0]);
+
+    for (int i = 1; i < u_lights_count; i++) {
+        lightEffects += create_light_source(u_lights[i]);
+    }
+
+    if (!u_flags.useLighting) lightEffects = vec4(1.0);
 
     FragColor = 
         // Basic
@@ -71,7 +79,7 @@ void main() {
         // Texture
         u_drawKind == 1 ? texture(u_texture.diffuse, v_UV) * lightEffects :
         // Light Source
-        u_drawKind == 2 ? vec4(u_light.objectColor, 1.0) :
+        u_drawKind == 2 ? vec4(u_lights[u_light_object_color_idx].objectColor, 1.0) : 
         // Unreachable
         vec4(1.0);
 }
