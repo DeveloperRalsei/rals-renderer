@@ -34,6 +34,7 @@ where
     fn draw(&self, shader: &Shader) {
         shader.set_uniform(c"model", self.model_matrix());
         self.material.apply(shader);
+        self.geometry_obj.draw();
         // No need to unbind the material because next material will
         // overwrite the shader uniforms
     }
